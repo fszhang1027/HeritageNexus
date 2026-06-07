@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.sheng.heritagenexus.mapper.EnrollMapper">
+
+    <select id="selectById" resultType="com.sheng.heritagenexus.entity.Enroll">
+        select * from enroll where id = #{id}
+    </select>
+
+    <select id="selectAll" resultType="com.sheng.heritagenexus.entity.Enroll">
+        select enroll.*, activity.name as activityName, user.name as userName from enroll
+        left join activity on enroll.activity_id = activity.id
+        left join user on enroll.user_id = user.id
+        <where>
+            <if test="activityName != null"> and activity.name like concat('%', #{activityName}, '%')</if>
+            <if test="userId != null"> and enroll.user_id = #{userId}</if>
+        </where>
+        order by enroll.id desc
+    </select>
+
+    <select id="selectByUserIdAndActivityId" resultType="com.sheng.heritagenexus.entity.Enroll">
+        select * from enroll
+        where user_id = #{userId} and activity_id = #{activityId} and (status = '待审核' or status = '审核通过')
+    </select>
+
+    <select id="selectCountByStatus" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM enroll WHERE status = #{status}
+    </select>
+
+    <select id="selectCountByDayAndStatus" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM enroll
+            WHERE DATE_FORMAT(time, '%m-%d') = #{day} AND (status = #{passed} OR status = #{wait})
+    </select>
+
+    <delete id="deleteById">
+        delete from enroll where id = #{id}
+    </delete>
+
+    <insert id="insert" parameterType="com.sheng.heritagenexus.entity.Enroll" useGeneratedKeys="true">
+        insert into enroll
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="activityId != null">activity_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="time != null">time,</if>
+            <if test="status != null">status,</if>
+            <if test="reason != null">reason,</if>
+            <if test="name != null">name,</if>
+            <if test="phone != null">phone,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="activityId != null">#{activityId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="time != null">#{time},</if>
+            <if test="status != null">#{status},</if>
+            <if test="reason != null">#{reason},</if>
+            <if test="name != null">#{name},</if>
+            <if test="phone != null">#{phone},</if>
+        </trim>
+
+
+    </insert>
+
+    <update id="updateById" parameterType="com.sheng.heritagenexus.entity.Enroll">
+        update enroll
+        <set>
+            <if test="id != null">
+                id = #{id},
+            </if>
+            <if test="activityId != null">
+                activity_id = #{activityId},
+            </if>
+            <if test="userId != null">
+                user_id = #{userId},
+            </if>
+            <if test="time != null">
+                time = #{time},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="reason != null">
+                reason = #{reason},
+            </if>
+            <if test="name != null">
+                name = #{name},
+            </if>
+            <if test="phone != null">
+                phone = #{phone},
+            </if>
+        </set>
+        where id = #{id}
+
+
+    </update>
+
+    <delete id="deleteBatchByIds">
+        delete from enroll where id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>
