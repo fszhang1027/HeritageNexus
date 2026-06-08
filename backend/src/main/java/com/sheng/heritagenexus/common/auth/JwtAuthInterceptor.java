@@ -19,17 +19,7 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
         if (token == null || token.trim().isEmpty()) {
             return true;
         }
-        Long userId = jwtUtil.getUserId(token);
-        String role = jwtUtil.getRole(token);
-        String username = jwtUtil.getUsername(token);
-        if (userId != null && role != null) {
-            SecurityContext.setCurrentUser(LoginUser.builder()
-                    .id(userId)
-                    .role(role)
-                    .username(username)
-                    .build());
-        }
-        return true;
+        return jwtUtil.parseToken(token) != null;
     }
 
     @Override

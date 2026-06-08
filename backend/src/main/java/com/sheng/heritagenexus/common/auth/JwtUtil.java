@@ -1,8 +1,8 @@
 package com.sheng.heritagenexus.common.auth;
 
 import com.auth0.jwt.JWT;
-import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,11 +29,19 @@ public class JwtUtil {
                 .sign(Algorithm.HMAC256(jwtProperties.getSecret()));
     }
 
-    public DecodedJWT verifyToken(String token) {
+    public LoginUser parseToken(String token) {
+        if (token == null || token.trim().isEmpty()) {
+            return null;
+        }
         try {
-            Algorithm algorithm = Algorithm.HMAC256(jwtProperties.getSecret());
-            JWTVerifier verifier = JWT.require(algorithm).build();
-            return verifier.verify(token);
+            DecodedJWT jwt = JWT.require(Algorithm.HMAC256(jwtProperties.getSecret())).build().verify(token);
+            LoginUser user = LoginUser.builder()
+                    .id(jwt.getClaim("userId").asLong())
+                    .username(jwt.getClaim("username").asString())
+                    .role(jwt.getClaim("role").asString())
+                    .build();
+            SecurityContext.setCurrentUser(user);
+            return user;
         } catch (Exception e) {
             log.warn("JWT token 验证失败: {}", e.getMessage());
             return null;
@@ -41,34 +49,40 @@ public class JwtUtil {
     }
 
     public Long getUserId(String token) {
-        DecodedJWT jwt = verifyToken(token);
-        if (jwt != null) {
-            return jwt.getClaim("userId").asLong();
+        LoginUser user = SecurityContext.getCurrentUser();
+        if (user == null) {
+            user = parseToken(token);
         }
-        return null;
+        return user != null ? user.getId() : null;
     }
 
     public String getUsername(String token) {
-        DecodedJWT jwt = verifyToken(token);
-        if (jwt != null) {
-            return jwt.getClaim("username").asString();
+        LoginUser user = SecurityContext.getCurrentUser();
+        if (user == null) {
+            user = parseToken(token);
         }
-        return null;
+        return user != null ? user.getUsername() : null;
     }
 
     public String getRole(String token) {
-        DecodedJWT jwt = verifyToken(token);
-        if (jwt != null) {
-            return jwt.getClaim("role").asString();
+        LoginUser user = SecurityContext.getCurrentUser();
+        if (user == null) {
+            user = parseToken(token);
         }
-        return null;
+        return user != null ? user.getRole() : null;
     }
 
     public boolean isExpired(String token) {
-        DecodedJWT jwt = verifyToken(token);
-        if (jwt != null) {
-            return jwt.getExpiresAt().before(new Date());
+        if (token == null || token.trim().isEmpty()) {
+            return true;
         }
-        return true;
+        try {
+            DecodedJWT jwt = JWT.require(Algorithm.HMAC256(jwtProperties.getSecret())).build().verify(token);
+            return jwt.getExpiresAt().before(new Date());
+        } catch (TokenExpiredException e) {
+            return true;
+        } catch (Exception e) {
+            return true;
+        }
     }
 }
