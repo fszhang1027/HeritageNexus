@@ -1,6 +1,6 @@
 package com.sheng.heritagenexus.common.config;
 
-import com.sheng.heritagenexus.common.auth.JwtAuthInterceptor;
+import com.sheng.heritagenexus.common.auth.JwtAuthHandlerInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -11,11 +11,11 @@ import javax.annotation.Resource;
 public class WebConfig implements WebMvcConfigurer {
 
     @Resource
-    private JwtAuthInterceptor jwtAuthInterceptor;
+    private JwtAuthHandlerInterceptor jwtAuthHandlerInterceptor;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(jwtAuthInterceptor)
+        registry.addInterceptor(jwtAuthHandlerInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/",
