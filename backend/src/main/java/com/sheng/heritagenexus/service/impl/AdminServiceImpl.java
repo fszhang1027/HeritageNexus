@@ -96,11 +96,6 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
-    public Admin selectEntityById(Integer id) {
-        return adminMapper.selectById(id);
-    }
-
-    @Override
     public Admin login(Account account) {
         Admin dbAdmin = adminMapper.selectByUserName(account.getUserName());
         if (ObjectUtil.isNull(dbAdmin)) {

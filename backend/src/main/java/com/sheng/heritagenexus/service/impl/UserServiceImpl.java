@@ -73,11 +73,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User selectEntityById(Integer id) {
-        return userMapper.selectById(id);
-    }
-
-    @Override
     public List<UserVO> selectAll(UserDTO dto) {
         User user = converter.toEntity(dto);
         List<User> userList = userMapper.selectAll(user);

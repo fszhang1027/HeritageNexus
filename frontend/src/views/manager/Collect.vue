@@ -43,7 +43,7 @@
 import {reactive, ref} from "vue";
 import request from "@/utils/request.js";
 import {ElMessage, ElMessageBox} from "element-plus";
-import {Delete, Edit, Search, Refresh, Plus} from "@element-plus/icons-vue";
+import {Delete, Search, Refresh} from "@element-plus/icons-vue";
 
 
 const data = reactive({

@@ -82,7 +82,7 @@
 import {reactive ,ref} from "vue";
 import request from "@/utils/request.js";
 import {ElMessage, ElMessageBox} from "element-plus";
-import {Delete, Edit, Search, Refresh, Plus} from "@element-plus/icons-vue";
+import {Delete, Edit} from "@element-plus/icons-vue";
 
 const uploadHeaders = { token: JSON.parse(localStorage.getItem('xm-user') || '{}').token }
 const baseUrl = import.meta.env.VITE_BASE_URL

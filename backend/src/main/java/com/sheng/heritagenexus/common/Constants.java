@@ -9,7 +9,6 @@ public interface Constants {
 
      // 用户默认密码 (若用户未设置密码)
      String USER_DEFAULT_PASSWORD = "123456";
-     String TOKEN = "token";
 
      //   活动报名审核状态
      String ENROLL_STATUS_PASSED = "审核通过";

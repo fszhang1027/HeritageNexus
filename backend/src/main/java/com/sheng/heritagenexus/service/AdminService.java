@@ -24,8 +24,6 @@ public interface AdminService {
 
     AdminVO selectById(Integer id);
 
-    Admin selectEntityById(Integer id);
-
     List<AdminVO> selectAll(AdminDTO adminDTO);
 
     void updatePassWord(Account account);

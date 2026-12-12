@@ -24,8 +24,6 @@ public interface UserService {
 
     UserVO selectById(Integer id);
 
-    User selectEntityById(Integer id);
-
     List<UserVO> selectAll(UserDTO userDTO);
 
     void updatePassWord(Account account);
