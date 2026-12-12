@@ -7,45 +7,37 @@ const request = axios.create({
     timeout: 30000  // 后台接口超时时间
 })
 
-// request 拦截器
-// 可以自请求发送前对请求做一些处理
-request.interceptors.request.use(config => {
-    config.headers['Content-Type'] = 'application/json;charset=utf-8';
-    let user = JSON.parse(localStorage.getItem("xm-user") || '{}')
-    config.headers['token'] = user.token || ''
-    return config
-}, error => {
-    return Promise.reject(error)
-});
+export function sessionToken() {
+    return JSON.parse(localStorage.getItem('xm-user') || '{}')?.token || ''
+}
 
-// response 拦截器
-// 可以在接口响应后统一处理结果
+request.interceptors.request.use(config => {
+    const token = sessionToken()
+    if (token) config.headers.token = token
+    return config
+})
+
+export function expireSession() {
+    if (localStorage.getItem('xm-user')) {
+        localStorage.removeItem('xm-user')
+        ElMessage.warning('登录已过期，请重新登录')
+    }
+    if (router.currentRoute.value.path !== '/login') router.replace('/login')
+}
+
 request.interceptors.response.use(
     response => {
-        let res = response.data;
-        // 如果是返回的文件
-        if (response.config.responseType === 'blob') {
-            return res
-        }
-        // 当权限验证不通过的时候给出提示
-        if (res.code === 401) {
-            ElMessage.error(res.msg)
-            router.push('/login')
-        }
-        // 兼容服务端返回的字符串数据
-        if (typeof res === 'string') {
-            res = res ? JSON.parse(res) : res
-        }
-        return res;
+        if (response.data?.code === 401) expireSession()
+        return response.data
     },
     error => {
-        if (error.response.status === 404) {
-            ElMessage.error('未找到请求接口')
-        } else if (error.response.status === 500) {
-            ElMessage.error('系统异常，请查看后端控制台报错')
-        } else {
-            console.error(error.message)
-        }
+        const status = error.response?.status
+        if (status === 401) expireSession()
+        else if (status === 403) ElMessage.error('没有操作权限')
+        else if (status === 404) ElMessage.error('未找到请求接口')
+        else if (error.code === 'ECONNABORTED') ElMessage.error('请求超时，请稍后重试')
+        else if (!error.response) ElMessage.error('网络连接失败，请检查网络')
+        else ElMessage.error('请求失败，请稍后重试')
         return Promise.reject(error)
     }
 )

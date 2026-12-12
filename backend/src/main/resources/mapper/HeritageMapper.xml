@@ -3,7 +3,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sheng.heritagenexus.mapper.HeritageMapper">
 
-  <select id="selectAll" resultType="com.sheng.heritagenexus.entity.Heritage">
+  <select id="selectPopular" resultType="com.sheng.heritagenexus.vo.HomeCardVO">
+        select id, name, img, introduce from heritage
+        order by views desc, id desc limit 12
+    </select>
+
+    <select id="selectAll" resultType="com.sheng.heritagenexus.entity.Heritage">
     select heritage.*, classify.name as classifyName from heritage
     left join classify on heritage.classify_id = classify.id
     <where>
@@ -23,6 +28,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
   <select id="selectCountByClassifyId" resultType="java.lang.Long">
     select count(*) from heritage  where classify_id = #{classifyId}
+  </select>
+
+  <select id="selectCountGroupByClassifyId" resultType="java.util.Map">
+    select classify_id, count(*) as count from heritage group by classify_id
   </select>
 
     <delete id="deleteById">

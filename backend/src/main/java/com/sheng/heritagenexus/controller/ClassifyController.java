@@ -1,5 +1,9 @@
 package com.sheng.heritagenexus.controller;
 
+import com.sheng.heritagenexus.common.audit.OperationLog;
+
+import com.sheng.heritagenexus.dto.PageQuery;
+
 import com.sheng.heritagenexus.common.Result;
 import com.sheng.heritagenexus.dto.ClassifyDTO;
 import com.sheng.heritagenexus.entity.Classify;
@@ -19,24 +23,28 @@ public class ClassifyController {
     @Resource(name = "classifyServiceImpl")
     private ClassifyService classifyService;
 
+    @OperationLog(module = "非遗分类", action = "新增")
     @PostMapping("/add")
     public Result<Void> add(@RequestBody @Valid ClassifyDTO dto) {
         classifyService.add(dto);
         return Result.success();
     }
 
+    @OperationLog(module = "非遗分类", action = "修改")
     @PutMapping("/update")
     public Result<Void> update(@RequestBody @Valid ClassifyDTO dto) {
         classifyService.updateById(dto);
         return Result.success();
     }
 
+    @OperationLog(module = "非遗分类", action = "删除")
     @DeleteMapping("/delete/{id}")
     public Result<Void> delete(@PathVariable int id) {
         classifyService.deleteById(id);
         return Result.success();
     }
 
+    @OperationLog(module = "非遗分类", action = "批量删除")
     @DeleteMapping("/delete/batch")
     public Result<Void> deleteBatch(@RequestBody List<Integer> ids) {
         classifyService.deleteBatch(ids);
@@ -55,8 +63,7 @@ public class ClassifyController {
 
     @GetMapping("/selectPage")
     public Result<PageVO<ClassifyVO>> selectPage(Classify classify,
-                                                 @RequestParam(defaultValue = "1") Integer pageNum,
-                                                 @RequestParam(defaultValue = "10") Integer pageSize) {
-        return Result.success(classifyService.selectPage(classify, pageNum, pageSize));
+                                                 @Valid PageQuery page) {
+        return Result.success(classifyService.selectPage(classify, page.getPageNum(), page.getPageSize()));
     }
 }

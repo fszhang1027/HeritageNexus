@@ -3,21 +3,25 @@ server:
   port: 8080
 
 spring:
+  config:
+    import: "optional:file:./heritage-local.yml,optional:file:./backend/heritage-local.yml"
   # 数据库配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/heritage_nexus?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+    url: jdbc:mysql://localhost:3306/heritage_nexus?useUnicode=true&characterEncoding=utf8&sslMode=REQUIRED&serverTimezone=UTC
     username: root
-    password: 123456
+    password: ${DB_PASSWORD:${local.db-password:}}
   servlet:
     multipart:
       # 限制文件大小
       max-file-size: 100MB
       max-request-size: 100MB
   redis:
-    host: localhost       # Redis地址
-    port: 6379            # 端口
-    password: ""          # 密码（无则空）
+    host: ${REDIS_HOST:127.0.0.1}
+    connect-timeout: 400ms
+    timeout: 700ms
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:${local.redis-password:}}
     database: 0           # 选择数据库（默认0，共16个）
     lettuce: # 连接池（基于lettuce，替代jedis）
       pool:
@@ -27,18 +31,28 @@ spring:
 
 # mybatis 配置
 mybatis:
+  type-handlers-package: com.sheng.heritagenexus.common.time
   mapper-locations: classpath:mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   type-aliases-package: com.sheng.heritagenexus.entity
 
 jwt:
-  secret: ${JWT_SECRET:heritage-nexus-jwt-secret-key-2026}
+  secret: ${JWT_SECRET:${local.jwt-secret:${random.uuid}}}
   expiration: 86400000
 
-fileBaseUrl: http://localhost:${server.port}
+ai:
+  requests-per-minute: ${AI_REQUESTS_PER_MINUTE:10}
+  api-key: ${ARK_API_KEY:${local.ai-key:}}
+
+fileBaseUrl: ${FILE_BASE_URL:http://localhost:${server.port}}
 
 file:
   upload:
-    path: ${user.dir}/backend/upload
+    path: ${FILE_UPLOAD_PATH:${user.dir}/backend/upload}
+
+app:
+  cache:
+    enabled: ${REDIS_CACHE_ENABLED:true}
+  activity:
+    schedule-enabled: ${ACTIVITY_SCHEDULE_ENABLED:true}

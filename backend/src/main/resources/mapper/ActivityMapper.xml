@@ -3,6 +3,11 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sheng.heritagenexus.mapper.ActivityMapper">
 
+    <select id="selectPopular" resultType="com.sheng.heritagenexus.vo.HomeCardVO">
+        select id, name, img, introduce from activity
+        order by num desc, id desc limit 12
+    </select>
+
     <select id="selectAll" resultType="com.sheng.heritagenexus.entity.Activity">
         select * from activity
         <where>
@@ -14,6 +19,23 @@
     <select id="selectById" resultType="com.sheng.heritagenexus.entity.Activity">
         select * from activity where id = #{id}
     </select>
+
+    <select id="lockById" resultType="com.sheng.heritagenexus.entity.Activity">
+        select id, status, start_time, end_time from activity where id = #{id} for update
+    </select>
+
+    <update id="advanceStatus">
+        update activity
+        set status = case when end_time &lt;= #{now} then '已结束' else '进行中' end
+        where (status in ('报名中', '进行中') and end_time &lt;= #{now})
+           or (status = '报名中' and start_time &lt;= #{now})
+    </update>
+
+    <update id="refreshEnrollmentCount">
+        update activity set num = (
+            select count(*) from enroll where activity_id = #{id} and status = '审核通过'
+        ) where id = #{id}
+    </update>
 
     <select id="selectCount" resultType="java.lang.Long">
         select count(*) from activity
@@ -76,9 +98,6 @@
             </if>
             <if test="content != null">
                 content = #{content},
-            </if>
-            <if test="num != null">
-                num = #{num},
             </if>
             <if test="status != null">
                 status = #{status},

@@ -13,7 +13,6 @@ public class NewsDTO {
     private String title;
 
     private String img;
-    private String time;
     private String introduce;
     private String content;
 }

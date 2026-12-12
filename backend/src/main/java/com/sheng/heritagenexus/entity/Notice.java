@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.entity;
 
+import java.time.LocalDateTime;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -21,5 +23,5 @@ public class Notice {
     //  公告内容
     private String content;
     //  发布时间
-    private String time;
+    private LocalDateTime time;
 }

@@ -1,6 +1,10 @@
 package com.sheng.heritagenexus.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.sheng.heritagenexus.common.cache.SharedCache;
+
+import com.sheng.heritagenexus.common.auth.SecurityContext;
+
+import com.sheng.heritagenexus.converter.AccountConverter;
 import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
@@ -21,10 +25,15 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    @Resource
+    private AccountConverter converter;
+
+    @Resource
+    private SharedCache cache;
 
     @Resource
     private UserMapper userMapper;
@@ -35,8 +44,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void registerUser(UserDTO dto) {
-        User user = new User();
-        BeanUtil.copyProperties(dto, user);
+        User user = converter.toEntity(dto);
 
         User dbUser = userMapper.selectByUserName(user.getUserName());
         if (ObjectUtil.isNotEmpty(dbUser)) {
@@ -52,6 +60,7 @@ public class UserServiceImpl implements UserService {
         }
         user.setRole(RoleEnum.USER.name());
         userMapper.insert(user);
+        cache.evict(SharedCache.COUNTS);
     }
 
     @Override
@@ -60,9 +69,7 @@ public class UserServiceImpl implements UserService {
         if (user == null) {
             return null;
         }
-        UserVO vo = new UserVO();
-        BeanUtil.copyProperties(user, vo);
-        return vo;
+        return converter.toView(user);
     }
 
     @Override
@@ -72,57 +79,44 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public List<UserVO> selectAll(UserDTO dto) {
-        User user = new User();
-        BeanUtil.copyProperties(dto, user);
+        User user = converter.toEntity(dto);
         List<User> userList = userMapper.selectAll(user);
-        return userList.stream()
-                .map(u -> {
-                    UserVO vo = new UserVO();
-                    BeanUtil.copyProperties(u, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
+        return userList.stream().map(converter::toView).toList();
     }
 
     @Override
     public PageVO<UserVO> selectPage(UserDTO dto, Integer pageNum, Integer pageSize) {
         PageHelper.startPage(pageNum, pageSize);
-        User user = new User();
-        BeanUtil.copyProperties(dto, user);
+        User user = converter.toEntity(dto);
         List<User> userList = userMapper.selectAll(user);
         PageInfo<User> pageInfo = PageInfo.of(userList);
-        List<UserVO> voList = userList.stream().map(u -> {
-            UserVO vo = new UserVO();
-            BeanUtil.copyProperties(u, vo);
-            return vo;
-        }).collect(Collectors.toList());
-        PageInfo<UserVO> voPageInfo = PageInfo.of(voList);
-        BeanUtil.copyProperties(pageInfo, voPageInfo, "list");
-        return PageVO.from(voPageInfo);
+        return PageVO.convert(pageInfo, converter::toView);
     }
 
     @Override
     public void updateById(UserDTO dto) {
-        User user = new User();
-        BeanUtil.copyProperties(dto, user);
+        SecurityContext.checkOwner(dto.getId());
+        User user = converter.toProfile(dto);
         userMapper.updateById(user);
     }
 
     @Override
     public void deleteById(Integer id) {
         userMapper.deleteById(id);
+        cache.evict(SharedCache.COUNTS);
     }
 
     @Override
     public void deleteBatch(List<Integer> ids) {
         userMapper.deleteBatchByIds(ids);
+        cache.evict(SharedCache.COUNTS);
     }
 
     @Override
     public User login(Account account) {
         User dbUser = userMapper.selectByUserName(account.getUserName());
         if (ObjectUtil.isNull(dbUser)) {
-            throw new CustomException(ResultCodeEnum.USER_NOT_EXIST_ERROR);
+            throw new CustomException(ResultCodeEnum.USER_LOGIN_ERROR);
         }
         String dbPassword = dbUser.getPassWord();
         boolean passwordMatch = false;
@@ -137,16 +131,16 @@ public class UserServiceImpl implements UserService {
             }
         }
         if (!passwordMatch) {
-            throw new CustomException(ResultCodeEnum.USER_ACCOUNT_ERROR);
+            throw new CustomException(ResultCodeEnum.USER_LOGIN_ERROR);
         }
-        String token = jwtUtil.generateToken(dbUser.getId().longValue(), dbUser.getName(), dbUser.getRole());
+        String token = jwtUtil.generateToken(dbUser.getId().longValue(), dbUser.getUserName(), dbUser.getRole());
         dbUser.setToken(token);
         return dbUser;
     }
 
     @Override
     public void updatePassWord(Account account) {
-        User dbUser = userMapper.selectByUserName(account.getUserName());
+        User dbUser = userMapper.selectById(account.getId());
         if (ObjectUtil.isNull(dbUser)) {
             throw new CustomException(ResultCodeEnum.USER_NOT_EXIST_ERROR);
         }

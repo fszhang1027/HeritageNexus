@@ -1,7 +1,9 @@
 package com.sheng.heritagenexus.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.date.DateUtil;
+import com.sheng.heritagenexus.vo.PopularVideoVO;
+
+import com.sheng.heritagenexus.converter.ContentConverter;
+import java.time.LocalDateTime;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.sheng.heritagenexus.dto.PromoteDTO;
@@ -14,26 +16,26 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class PromoteServiceImpl implements PromoteService {
+    @Resource
+    private ContentConverter converter;
+
     @Resource
     private PromoteMapper promoteMapper;
 
     @Override
     public void add(PromoteDTO promoteDTO) {
-        Promote promote = new Promote();
-        BeanUtil.copyProperties(promoteDTO, promote);
+        Promote promote = converter.toEntity(promoteDTO);
         promote.setViews(0);
-        promote.setTime(DateUtil.today());
+        promote.setTime(LocalDateTime.now());
         promoteMapper.insert(promote);
     }
 
     @Override
     public void updateById(PromoteDTO promoteDTO) {
-        Promote promote = new Promote();
-        BeanUtil.copyProperties(promoteDTO, promote);
+        Promote promote = converter.toEntity(promoteDTO);
         promoteMapper.updateById(promote);
     }
 
@@ -50,13 +52,7 @@ public class PromoteServiceImpl implements PromoteService {
     @Override
     public List<PromoteVO> selectAll(Promote promote) {
         List<Promote> promoteList = promoteMapper.selectAll(promote);
-        return promoteList.stream()
-                .map(entity -> {
-                    PromoteVO vo = new PromoteVO();
-                    BeanUtil.copyProperties(entity, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
+        return promoteList.stream().map(converter::toView).toList();
     }
 
     @Override
@@ -66,9 +62,7 @@ public class PromoteServiceImpl implements PromoteService {
         if (promote == null) {
             return null;
         }
-        PromoteVO vo = new PromoteVO();
-        BeanUtil.copyProperties(promote, vo);
-        return vo;
+        return converter.toView(promote);
     }
 
     @Override
@@ -76,15 +70,11 @@ public class PromoteServiceImpl implements PromoteService {
         PageHelper.startPage(pageNum, pageSize);
         List<Promote> promoteList = promoteMapper.selectAll(promote);
         PageInfo<Promote> pageInfo = PageInfo.of(promoteList);
-        List<PromoteVO> voList = promoteList.stream()
-                .map(entity -> {
-                    PromoteVO vo = new PromoteVO();
-                    BeanUtil.copyProperties(entity, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
-        PageInfo<PromoteVO> voPageInfo = PageInfo.of(voList);
-        BeanUtil.copyProperties(pageInfo, voPageInfo, "list");
-        return PageVO.from(voPageInfo);
+        return PageVO.convert(pageInfo, converter::toView);
+    }
+
+    @Override
+    public List<PopularVideoVO> selectPopular() {
+        return promoteMapper.selectPopular();
     }
 }

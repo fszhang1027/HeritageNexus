@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.service;
 
+import com.sheng.heritagenexus.vo.PopularVideoVO;
+
 import com.sheng.heritagenexus.dto.PromoteDTO;
 import com.sheng.heritagenexus.entity.Promote;
 import com.sheng.heritagenexus.vo.PageVO;
@@ -26,4 +28,6 @@ public interface PromoteService {
     PromoteVO selectById(Integer id);
 
     PageVO<PromoteVO> selectPage(Promote promote, Integer pageNum, Integer pageSize);
+
+    List<PopularVideoVO> selectPopular();
 }

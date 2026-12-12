@@ -1,110 +1,61 @@
-.manager-container {
-    background-color: #f8f8ff;
-    min-height: 100vh;
+.console{min-height:100dvh;display:flex;background:#f7f4ee;--rail:224px;--space:clamp(18px,2.6vw,44px)}
+.rail{width:var(--rail);height:100dvh;position:sticky;top:0;flex:none;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3c6260 transparent;background:linear-gradient(155deg,#174647,#0b3033);color:#fffbef;padding:24px 15px}
+.console-brand{display:flex;margin:0 7px 26px;justify-content:center}
+.rail nav a{display:flex;align-items:center;gap:14px;border-radius:8px;padding:9px 18px;margin:2px 0;color:#ebf1ed;letter-spacing:.04em}
+.rail nav .el-icon{font-size:18px}
+.rail nav h2{display:flex;align-items:center;gap:12px;font:500 12px/1.5 var(--el-font-family);letter-spacing:.12em;color:#b2c9c4;margin:19px 18px 7px}
+.rail nav h2:after{content:'';height:1px;flex:1;background:#ffffff26}
+@media(max-height:880px){.rail nav a{padding-block:7px}.rail nav h2{margin-block:13px 5px}.console-brand{margin-bottom:18px}}
+@media(max-height:810px) and (min-width:921px){
+  .rail{padding-block:15px}.console-brand{margin-bottom:13px}
+  .rail nav a{padding-block:5px}.rail nav h2{margin-block:11px 4px}
+  .console .workspace-view:has(.statistics){padding-block:18px}
 }
-
-.manager-header {
-    height: 50px;
-    background-color: white;
-    display: flex;
-    align-items: center;
-    box-shadow: 0 1px 4px rgba(0, 21, 41, .08);
+.rail nav a:hover{background:#ffffff12}
+.rail nav .router-link-active,.rail nav .router-link-active:hover{background:#b94028;color:white}
+.workspace{flex:1;min-width:0}
+.workspace-bar{display:flex;align-items:center;gap:14px;padding:0 var(--space);height:72px;background:var(--sheet);border-bottom:1px solid var(--line)}
+.workspace-bar>a,.workspace-bar>span{color:var(--muted)}
+.workspace-bar .el-dropdown{margin-left:auto}
+.menu-toggle,.shade{display:none}
+.workspace-view{margin:auto;padding:var(--space);max-width:1680px}
+.workspace-view .card{padding:18px 20px;border-radius:10px;min-width:0}
+.workspace-view .card:has(>.el-table){padding:4px 12px 10px;overflow:hidden}
+.workspace-view .card>div:has(>.el-input){flex-wrap:wrap}
+.workspace-view .card .el-button+.el-button{margin-left:6px}
+.workspace-view .card:has(.el-pagination){overflow:auto}
+.welcome{padding:clamp(26px,3.5vw,54px) var(--space);border:1px solid #e6d8c0;border-radius:14px;background:linear-gradient(95deg,#f9efdc 28%,#f9efdcf2 45%,#f9efdc00 96%),url('../imgs/cranes.jpg') right 70%/75% auto no-repeat}
+.welcome p{margin:10px 0 0 16px;color:#685138;font-size:15px}
+.overview{display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0;padding:24px 0}
+.overview a{display:flex;gap:18px;align-items:center;padding:0 12%;border-left:1px solid var(--line);color:var(--muted)}
+.overview a:hover,.quick a:hover{color:var(--red)}
+.overview a:first-child{border:0}
+.overview .el-icon,.quick .el-icon{color:var(--red);font-size:30px}
+.overview b{display:block;font:600 30px/1.4 Georgia,serif;color:var(--ink)}
+.desk{display:grid;grid-template-columns:1fr 1.2fr;gap:22px;align-items:start}
+.desk h2{font-size:21px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.quick a{display:grid;justify-items:center;gap:10px;padding:22px 6px;background:#faf4e9;border-radius:9px}
+.quick a:hover{background:#f7e8d9}
+.bulletin{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto}
+.bulletin li{border-bottom:1px solid var(--line);padding:13px 0}
+.bulletin summary{cursor:pointer;overflow-wrap:anywhere}
+.bulletin summary::marker{color:var(--red)}
+.bulletin p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+.bulletin time{float:right;font-size:12px;color:var(--muted);margin-left:12px}
+@media(max-width:1140px){.desk{grid-template-columns:1fr}.overview a{gap:10px;padding:0 7%}}
+@media(max-width:920px){
+.rail{position:fixed;inset:0 auto 0 0;z-index:1002;display:none}
+.rail.open,.shade{display:block}.shade{position:fixed;inset:0;width:100%;height:100%;background:#101b1d66;border:0;z-index:1001}
+.menu-toggle{display:inline-flex;background:none;border:0;color:var(--jade);font-size:22px;padding:0;cursor:pointer}
+.workspace-bar{height:62px;gap:9px}
 }
-
-.manager-header-left {
-    background-color: white;
-    width: 200px;
-    height: 100%;
-    padding-left: 10px;
-    display: flex;
-    align-items: center
-}
-
-.manager-header-left img {
-    width: 30px;
-    height: 30px;
-}
-
-.manager-header-left .title {
-    font-weight: bold;
-    font-size: 20px;
-    margin-left: 10px;
-    color: #423f3f;
-}
-
-.manager-header-center {
-    flex: 1;
-    padding-left: 20px;
-}
-
-.manager-main-left {
-    width: 200px;
-    background-color: #fff;
-    min-height: calc(100vh - 60px);
-}
-
-.manager-main-right {
-    flex: 1;
-    width: 0;
-    background-color: #f8f8ff;
-    padding: 10px;
-}
-
-
-/* ElementUI */
-.el-menu {
-    border: none;
-    background-color: white;
-}
-
-.el-tooltip__trigger {
-    outline: none;
-}
-
-.el-sub-menu__title {
-    color: #666 !important;
-    height: 50px;
-    line-height: 50px;
-    background-color: #fff !important;
-}
-
-.el-sub-menu__title:hover {
-    background-color: #fff; /* 必须加上这个背景色，否则鼠标移入会出现白色 */
-    color: #fff;
-}
-
-.el-menu-item {
-    color: #666;
-    height: 50px;
-    line-height: 50px;
-    background-color: #fff !important; /* 必须加上这个背景色，否则鼠标离开会出现白色 */
-}
-
-.el-menu--inline .el-menu-item {
-    background-color: #fff !important;
-}
-
-.el-menu-item.is-active {
-    color: #3399ff;
-}
-
-.el-menu-item:not(.is-active):hover {
-    color: #fff;
-}
-.el-menu-item:hover {
-    background-color: white !important;
-    color: #3399ff !important;
-}
-
-/deep/.el-breadcrumb__inner {
-    color: #423f3f !important;
-}
-
-/deep/.manager-header-right span {
-    color: #423f3f;
-}
-
-th.el-table__cell {
-    background-color: #f8f8f8 !important;
-    color: #666;
+@media(max-width:700px){
+.console{--space:13px}.overview{grid-template-columns:repeat(2,1fr);row-gap:18px;padding-block:16px;margin:14px 0}.overview a:nth-child(3){border:0}
+.overview b{font-size:23px}.overview .el-icon{font-size:23px}.overview a{font-size:13px}
+.quick{gap:7px}.quick a{font-size:13px}.welcome{background-size:cover,cover}
+.workspace-view .card{padding:12px}.workspace-view .card .el-input{max-width:100%}.workspace-view .card>div:has(>.el-input){row-gap:10px}
+.workspace-view .card>div:has(>.el-button)>.el-input{flex:1 1 125px;min-width:0}
+.workspace-view .card>div:has(>.el-input)>.el-button{margin-left:0;padding-inline:12px}
+.workspace-view .el-pagination{justify-content:flex-start;min-width:320px}
 }

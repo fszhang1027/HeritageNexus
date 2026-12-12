@@ -3,6 +3,10 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sheng.heritagenexus.mapper.PromoteMapper">
 
+    <select id="selectPopular" resultType="com.sheng.heritagenexus.vo.PopularVideoVO">
+        select id, title, views from promote order by views desc, id desc limit 10
+    </select>
+
     <select id="selectAll" resultType="com.sheng.heritagenexus.entity.Promote">
         select * from promote
         <where>

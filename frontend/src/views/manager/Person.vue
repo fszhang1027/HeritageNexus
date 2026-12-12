@@ -6,6 +6,7 @@
         <el-form-item prop="avatar" label="头像">
           <el-upload
               :action="baseUrl + '/files/upload'"
+              :headers="uploadHeaders"
               :on-success="handleFileUpload"
               :show-file-list="false"
               class="avatar-uploader"
@@ -39,6 +40,7 @@ import { reactive } from "vue";
 import request from "@/utils/request.js";
 import {ElMessage} from "element-plus";
 
+const uploadHeaders = { token: JSON.parse(localStorage.getItem('xm-user') || '{}').token }
 const baseUrl = import.meta.env.VITE_BASE_URL
 
 const data = reactive({
@@ -46,6 +48,7 @@ const data = reactive({
 })
 
 const handleFileUpload = (res) => {
+  if (res.code !== 200) return ElMessage.error(res.msg || '文件上传失败')
   data.user.avatar = res.data
 }
 

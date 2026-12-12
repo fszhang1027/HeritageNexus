@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+<rect x="1" y="1" width="46" height="46" rx="9" fill="#ad321f"/>
+<g fill="none" stroke="#fff5de" stroke-width="2.25" stroke-linejoin="round">
+<path id="loop" d="M20 15l-4-4q-2-2-4 0l-3 3q-2 2 0 4l17 17q2 2 4 0l4-4"/>
+<use href="#loop" transform="rotate(90 24 24)"/><use href="#loop" transform="rotate(180 24 24)"/><use href="#loop" transform="rotate(270 24 24)"/>
+<path d="M24 6l4 4-4 4-4-4zm0 28 4 4-4 4-4-4zM6 24l4-4 4 4-4 4zm28 0 4-4 4 4-4 4z"/>
+</g></svg>

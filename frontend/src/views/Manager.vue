@@ -1,113 +1,47 @@
 <template>
-  <div class="manager-container">
-    <header class="manager-header">
-      <div class="manager-header-left">
-        <img src="@/assets/imgs/logo.png" alt="">
-        <div class="title">非遗系统管理端</div>
-      </div>
-      <div class="manager-header-center">
-        <el-breadcrumb separator="/">
-          <el-breadcrumb-item :to="{ path: '/manager/home' }">首页</el-breadcrumb-item>
-          <el-breadcrumb-item>
-            {{ router.currentRoute.value.meta?.name || '未知页面' }}
-          </el-breadcrumb-item>
-        </el-breadcrumb>
-      </div>
-      <div class="manager-header-right">
-        <el-dropdown trigger="click">
-          <div style="display: flex; align-items: center; cursor: pointer;">
-            <img :src="data.user.avatar" alt="" style="width: 30px; height: 30px; border-radius: 50%;">
-            <span style="margin-left: 5px; color: #423f3f;">{{ data.user.name }}</span>
-            <el-icon><arrow-down /></el-icon>
-          </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item @click="router.push('/manager/person')">个人资料</el-dropdown-item>
-              <el-dropdown-item @click="router.push('/manager/password')">修改密码</el-dropdown-item>
-              <el-dropdown-item @click="logout">退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </header>
-
-    <div class="manager-main" style="display: flex;">
-      <aside class="manager-main-left">
-        <el-menu :default-active="router.currentRoute.value.path"
-                 :default-openeds="['1', '2']"
-                 router
-        >
-          <el-menu-item index="/manager/home">
-            <el-icon><HomeFilled /></el-icon>
-            <span>系统首页</span>
-          </el-menu-item>
-          <el-menu-item index="/manager/data">
-            <el-icon><DataLine /></el-icon>
-            <span>数据统计</span>
-          </el-menu-item>
-          <el-sub-menu index="1">
-            <template #title>
-              <el-icon><Menu /></el-icon>
-              <span>信息管理</span>
-            </template>
-            <el-menu-item index="/manager/activity">活动信息</el-menu-item>
-            <el-menu-item index="/manager/enroll">活动报名</el-menu-item>
-            <el-menu-item index="/manager/evaluate">活动评价</el-menu-item>
-            <el-menu-item index="/manager/collect">活动收藏</el-menu-item>
-            <el-menu-item index="/manager/classify">非遗分类</el-menu-item>
-            <el-menu-item index="/manager/heritage">非遗信息</el-menu-item>
-            <el-menu-item index="/manager/promote">宣传视频信息</el-menu-item>
-            <el-menu-item index="/manager/carousel">轮播图信息</el-menu-item>
-            <el-menu-item index="/manager/news">资讯信息</el-menu-item>
-            <el-menu-item index="/manager/notice">系统公告</el-menu-item>
-            <el-menu-item index="/manager/feedback">意见反馈</el-menu-item>
-          </el-sub-menu>
-          <el-sub-menu index="2">
-            <template #title>
-              <el-icon><UserFilled /></el-icon>
-              <span>用户管理</span>
-            </template>
-            <el-menu-item index="/manager/user">普通用户</el-menu-item>
-            <el-menu-item index="/manager/admin">管理员</el-menu-item>
-          </el-sub-menu>
-        </el-menu>
-      </aside>
-      <main class="manager-main-right">
-        <RouterView @updateUser="updateUser" />
-      </main>
+  <div class="console" @keydown.esc="open=false">
+    <button v-if="open" class="shade" aria-label="收起菜单" @click="open=false" />
+    <aside class="rail" :class="{open}">
+      <RouterLink class="console-brand" to="/manager/home" @click="open=false"><Brand /></RouterLink>
+      <nav aria-label="后台管理">
+        <section v-for="group in groups" :key="group.title">
+          <h2 v-if="group.title">{{ group.title }}</h2>
+          <RouterLink v-for="[path,label,icon] in group.links" :key="path" :to="'/manager/'+path" @click="open=false">
+            <el-icon><component :is="icon" /></el-icon>{{ label }}
+          </RouterLink>
+        </section>
+      </nav>
+    </aside>
+    <div class="workspace">
+      <header class="workspace-bar">
+        <button class="menu-toggle" aria-label="管理菜单" :aria-expanded="open" @click="open=!open"><el-icon><Menu /></el-icon></button>
+        <RouterLink to="/manager/home">管理后台</RouterLink><span>/</span>
+        <strong>{{ route.meta.name }}</strong>
+        <AccountMenu ref="account" />
+      </header>
+      <main class="workspace-view"><RouterView v-on="route.path === '/manager/person' ? {updateUser: refreshAccount} : {}" /></main>
     </div>
   </div>
 </template>
-
 <script setup>
-import { reactive } from "vue";
-import router from "@/router/index.js";
-import {ElMessage} from "element-plus";
-
-const data = reactive({
-  user: JSON.parse(localStorage.getItem('xm-user') || '{}')
-})
-
-if (data.user.role !== 'ADMIN') {
-  ElMessage.error('当前用户无权限访问!')
-  router.push('/login')
-}
-
-const logout = () => {
-  localStorage.removeItem('xm-user')
-  router.push('/login')
-}
-
-const updateUser = () => {
-  data.user =  JSON.parse(localStorage.getItem('xm-user') || '{}')
-}
-
-if (!data.user.id) {
-  logout()
-  ElMessage.error('请登录！')
-}
+import {ref} from 'vue'
+import {useRoute} from 'vue-router'
+import { House, DataLine, Collection, Grid, Picture, VideoCamera, Reading, Bell, ChatLineSquare,
+  Calendar, Tickets, ChatDotRound, Star, User, UserFilled, Notebook, Menu } from '@element-plus/icons-vue'
+import Brand from '@/components/Brand.vue'
+import AccountMenu from '@/components/AccountMenu.vue'
+import '@/assets/css/manager.css'
+const account=ref()
+const refreshAccount = () => account.value?.update()
+const route=useRoute()
+const open=ref(false)
+const groups=[
+  {title:'',links:[['home','工作台',House],['data','数据统计',DataLine]]},
+  {title:'内容管理',links:[['heritage','非遗信息',Collection],['classify','非遗分类',Grid],['promote','宣传视频',VideoCamera],
+    ['carousel','轮播图',Picture],['news','文化资讯',Reading]]},
+  {title:'活动管理',links:[['activity','活动信息',Calendar],['enroll','活动报名',Tickets],['evaluate','活动评价',ChatDotRound],['collect','活动收藏',Star]]},
+  {title:'消息管理',links:[['notice','系统公告',Bell],['feedback','意见反馈',ChatLineSquare]]},
+  {title:'用户管理',links:[['user','普通用户',User],['admin','管理员',UserFilled]]},
+  {title:'系统管理',links:[['operationLog','操作日志',Notebook]]}
+]
 </script>
-
-<style scoped>
-@import "@/assets/css/manager.css";
-</style>

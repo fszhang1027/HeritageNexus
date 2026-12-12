@@ -1,6 +1,11 @@
 package com.sheng.heritagenexus.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.sheng.heritagenexus.common.cache.SharedCache;
+
+import java.time.LocalDateTime;
+import com.sheng.heritagenexus.common.exception.CustomException;
+
+import com.sheng.heritagenexus.converter.ActivityConverter;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.sheng.heritagenexus.common.auth.LoginUser;
@@ -16,11 +21,17 @@ import com.sheng.heritagenexus.vo.PageVO;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import com.sheng.heritagenexus.vo.HomeCardVO;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
+
+    @Resource
+    private ActivityConverter converter;
+
+    @Resource
+    private SharedCache cache;
 
     @Resource
     private ActivityMapper activityMapper;
@@ -29,40 +40,59 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Override
     public void add(ActivityDTO activityDTO) {
-        Activity activity = new Activity();
-        BeanUtil.copyProperties(activityDTO, activity);
+        Activity activity = converter.toEntity(activityDTO);
         activity.setNum(0);
-        activity.setStatus("报名中");
+        resolveStatus(activity);
         activityMapper.insert(activity);
+        cache.evict(SharedCache.ACTIVITY, SharedCache.COUNTS);
     }
 
     @Override
     public void updateById(ActivityDTO activityDTO) {
-        Activity activity = new Activity();
-        BeanUtil.copyProperties(activityDTO, activity);
+        Activity activity = converter.toEntity(activityDTO);
+        resolveStatus(activity);
         activityMapper.updateById(activity);
+        cache.evict(SharedCache.ACTIVITY, SharedCache.COUNTS);
+    }
+
+    private void resolveStatus(Activity activity) {
+        LocalDateTime start = activity.getStartTime();
+        LocalDateTime end = activity.getEndTime();
+        if (start == null || end == null || !end.isAfter(start)) {
+            throw new CustomException(400, "活动结束时间必须晚于开始时间");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        String status = activity.getStatus();
+        if (!now.isBefore(end) || "已结束".equals(status)) {
+            activity.setStatus("已结束");
+        } else if (!now.isBefore(start) || "进行中".equals(status)) {
+            activity.setStatus("进行中");
+        } else {
+            activity.setStatus("报名中");
+        }
     }
 
     @Override
     public void deleteById(Integer id) {
         activityMapper.deleteById(id);
+        cache.evict(SharedCache.ACTIVITY, SharedCache.COUNTS);
     }
 
     @Override
     public void deleteBatch(List<Integer> ids) {
         activityMapper.deleteBatchByIds(ids);
+        cache.evict(SharedCache.ACTIVITY, SharedCache.COUNTS);
+    }
+
+    @Override
+    public List<HomeCardVO> selectPopular() {
+        return cache.get(SharedCache.ACTIVITY, activityMapper::selectPopular);
     }
 
     @Override
     public List<ActivityVO> selectAll(Activity activity) {
         List<Activity> activityList = activityMapper.selectAll(activity);
-        return activityList.stream()
-                .map(entity -> {
-                    ActivityVO vo = new ActivityVO();
-                    BeanUtil.copyProperties(entity, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
+        return activityList.stream().map(converter::toView).toList();
     }
 
     @Override
@@ -76,9 +106,7 @@ public class ActivityServiceImpl implements ActivityService {
             Collect collect = collectMapper.selectByActivityIdAndUserId(id, currentUser.getId().intValue());
             activity.setUserCollect(collect != null);
         }
-        ActivityVO vo = new ActivityVO();
-        BeanUtil.copyProperties(activity, vo);
-        return vo;
+        return converter.toView(activity);
     }
 
     @Override
@@ -86,16 +114,7 @@ public class ActivityServiceImpl implements ActivityService {
         PageHelper.startPage(pageNum, pageSize);
         List<Activity> activityList = activityMapper.selectAll(activity);
         PageInfo<Activity> pageInfo = PageInfo.of(activityList);
-        List<ActivityVO> voList = activityList.stream()
-                .map(entity -> {
-                    ActivityVO vo = new ActivityVO();
-                    BeanUtil.copyProperties(entity, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
-        PageInfo<ActivityVO> voPageInfo = PageInfo.of(voList);
-        BeanUtil.copyProperties(pageInfo, voPageInfo, "list");
-        return PageVO.from(voPageInfo);
+        return PageVO.convert(pageInfo, converter::toView);
     }
 
     @Override

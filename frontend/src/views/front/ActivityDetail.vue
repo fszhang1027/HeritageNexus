@@ -2,12 +2,12 @@
   <div>
     <div class="main-content">
       <div class="card" style="padding: 20px; margin-top: 20px;">
-        <div style="display: flex; gap: 30px;">
+        <div class="detail-top" style="display: flex; gap: 30px;">
           <img :src="data.activity.img" alt="" style="width: 300px; height: 300px; border-radius: 5px; object-fit: cover;">
           <div style="flex: 1;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div style="font-size: 24px; font-weight: bold; color: #333;">{{ data.activity.name }}</div>
-              <el-button @click="addCollect" text style="font-size: 24px; padding: 0;">
+              <h1 class="section-title">{{ data.activity.name }}</h1>
+              <el-button @click="addCollect" :disabled="collectPending" :aria-label="data.activity.userCollect ? '取消收藏' : '收藏活动'" text style="font-size: 24px; padding: 0;">
                 <span v-if="!data.activity.userCollect" style="color: #ccc;">☆</span>
                 <span v-else style="color: #C64130;">★</span>
               </el-button>
@@ -130,15 +130,20 @@ const data = reactive({
 
 const formRef = ref()
 
-const addCollect = () => {
-  request.post('/collect/add', { userId: data.user.id, activityId: data.id }).then(res => {
-    if (res.code === 200) {
-      ElMessage.success('操作成功')
-      loadActivity()
-    } else {
-      ElMessage.error(res.msg)
-    }
-  })
+const collectPending = ref(false)
+const addCollect = async () => {
+  if (collectPending.value) return
+  collectPending.value = true
+  try {
+    const res = await request.post('/collect/add', { activityId: data.id })
+    if (res.code !== 200) return ElMessage.error(res.msg)
+    await loadActivity()
+    ElMessage.success(data.activity.userCollect ? '已收藏' : '已取消收藏')
+  } catch {
+    // 请求拦截器已显示网络错误。
+  } finally {
+    collectPending.value = false
+  }
 }
 
 const loadEvaluate = () => {
@@ -156,7 +161,7 @@ const loadEvaluate = () => {
 loadEvaluate()
 
 const loadActivity = () => {
-  request.get('/activity/selectById/' + data.id).then(res => {
+  return request.get('/activity/selectById/' + data.id).then(res => {
     data.activity = res.data
   })
 }
@@ -170,7 +175,6 @@ const handleAdd = () => {
 const add = () => {
   formRef.value.validate(valid => {
     if (valid) {
-      data.form.userId = data.user.id
       data.form.activityId = data.activity.id
       request.post('/enroll/add', data.form).then(res => {
         if (res.code === 200) {

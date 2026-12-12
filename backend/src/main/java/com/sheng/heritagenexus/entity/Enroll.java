@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.entity;
 
+import java.time.LocalDateTime;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,7 +22,7 @@ public class Enroll {
     //  用户 id
     private Integer userId;
     //  报名时间
-    private String time;
+    private LocalDateTime time;
     //  审核状态
     private String status;
     //  审核原因

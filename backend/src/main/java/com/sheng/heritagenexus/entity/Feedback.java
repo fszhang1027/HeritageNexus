@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.entity;
 
+import java.time.LocalDateTime;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,7 +27,7 @@ public class Feedback {
     //  反馈图片
     private String img;
     //  发布时间
-    private String time;
+    private LocalDateTime time;
     //  反馈回复
     private String answer;
     //  用户昵称 (关联字段)

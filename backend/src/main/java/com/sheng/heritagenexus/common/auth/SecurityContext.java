@@ -1,33 +1,30 @@
 package com.sheng.heritagenexus.common.auth;
 
-public class SecurityContext {
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 
-    private static final ThreadLocal<LoginUser> CONTEXT = new ThreadLocal<>();
-
-    public static void setCurrentUser(LoginUser user) {
-        CONTEXT.set(user);
-    }
+public final class SecurityContext {
+    private SecurityContext() {}
 
     public static LoginUser getCurrentUser() {
-        return CONTEXT.get();
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof LoginUser user)) {
+            throw new AccessDeniedException("请先登录");
+        }
+        return user;
     }
 
-    public static Long getCurrentUserId() {
-        LoginUser user = CONTEXT.get();
-        return user != null ? user.getId() : null;
+    public static boolean isAdmin() {
+        return "ADMIN".equals(getCurrentUser().getRole());
     }
 
-    public static String getCurrentRole() {
-        LoginUser user = CONTEXT.get();
-        return user != null ? user.getRole() : null;
+    public static int userId() {
+        return Math.toIntExact(getCurrentUser().getId());
     }
 
-    public static String getCurrentUsername() {
-        LoginUser user = CONTEXT.get();
-        return user != null ? user.getUsername() : null;
-    }
-
-    public static void clear() {
-        CONTEXT.remove();
+    public static void checkOwner(Integer ownerId) {
+        if (!isAdmin() && (ownerId == null || ownerId != userId())) {
+            throw new AccessDeniedException("无权操作此记录");
+        }
     }
 }

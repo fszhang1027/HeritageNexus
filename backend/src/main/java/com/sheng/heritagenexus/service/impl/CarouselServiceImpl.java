@@ -1,6 +1,8 @@
 package com.sheng.heritagenexus.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.sheng.heritagenexus.common.cache.SharedCache;
+
+import com.sheng.heritagenexus.converter.ContentConverter;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.sheng.heritagenexus.dto.CarouselDTO;
@@ -13,7 +15,6 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * @author 张福生
@@ -23,40 +24,51 @@ import java.util.stream.Collectors;
 @Service
 public class CarouselServiceImpl implements CarouselService {
     @Resource
+    private ContentConverter converter;
+
+    @Resource
+    private SharedCache cache;
+
+    @Resource
     private CarouselMapper carouselMapper;
 
     @Override
     public void add(CarouselDTO dto){
-        Carousel carousel = new Carousel();
-        BeanUtil.copyProperties(dto, carousel);
+        Carousel carousel = converter.toEntity(dto);
         carouselMapper.insert(carousel);
+        cache.evict(SharedCache.CAROUSEL);
     }
 
     @Override
     public void updateById(CarouselDTO dto){
-        Carousel carousel = new Carousel();
-        BeanUtil.copyProperties(dto, carousel);
+        Carousel carousel = converter.toEntity(dto);
         carouselMapper.updateById(carousel);
+        cache.evict(SharedCache.CAROUSEL);
     }
 
     @Override
     public void deleteById(Integer id){
         carouselMapper.deleteById(id);
+        cache.evict(SharedCache.CAROUSEL);
     }
 
     @Override
     public void deleteBatch(List<Integer> ids){
         carouselMapper.deleteBatchByIds(ids);
+        cache.evict(SharedCache.CAROUSEL);
     }
 
     @Override
     public List<CarouselVO> selectAll(Carousel carousel){
+        if (carousel == null || carousel.getHeritageName() == null) {
+            return cache.get(SharedCache.CAROUSEL, () -> queryAll(null));
+        }
+        return queryAll(carousel);
+    }
+
+    private List<CarouselVO> queryAll(Carousel carousel) {
         List<Carousel> carouselList = carouselMapper.selectAll(carousel);
-        return carouselList.stream().map(e -> {
-            CarouselVO vo = new CarouselVO();
-            BeanUtil.copyProperties(e, vo);
-            return vo;
-        }).collect(Collectors.toList());
+        return carouselList.stream().map(converter::toView).toList();
     }
 
     @Override
@@ -65,9 +77,7 @@ public class CarouselServiceImpl implements CarouselService {
         if (carousel == null) {
             return null;
         }
-        CarouselVO vo = new CarouselVO();
-        BeanUtil.copyProperties(carousel, vo);
-        return vo;
+        return converter.toView(carousel);
     }
 
     @Override
@@ -75,13 +85,6 @@ public class CarouselServiceImpl implements CarouselService {
         PageHelper.startPage(pageNum, pageSize);
         List<Carousel> carouselList = carouselMapper.selectAll(carousel);
         PageInfo<Carousel> pageInfo = PageInfo.of(carouselList);
-        List<CarouselVO> voList = carouselList.stream().map(e -> {
-            CarouselVO vo = new CarouselVO();
-            BeanUtil.copyProperties(e, vo);
-            return vo;
-        }).collect(Collectors.toList());
-        PageInfo<CarouselVO> voPageInfo = PageInfo.of(voList);
-        BeanUtil.copyProperties(pageInfo, voPageInfo, "list");
-        return PageVO.from(voPageInfo);
+        return PageVO.convert(pageInfo, converter::toView);
     }
 }

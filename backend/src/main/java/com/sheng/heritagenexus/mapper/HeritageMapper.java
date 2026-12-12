@@ -4,7 +4,9 @@ import com.sheng.heritagenexus.entity.Heritage;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.sheng.heritagenexus.vo.HomeCardVO;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author 张福生
@@ -21,6 +23,8 @@ public interface HeritageMapper {
 
     Heritage selectById(Integer id);
 
+    List<HomeCardVO> selectPopular();
+
     List<Heritage> selectAll(Heritage heritage);
 
     void updateViews(Integer id);
@@ -28,6 +32,8 @@ public interface HeritageMapper {
     long selectCount();
 
     long selectCountByClassifyId(@Param("classifyId") Integer classifyId);
+
+    List<Map<String, Object>> selectCountGroupByClassifyId();
 
     void deleteBatchByIds(List<Integer> ids);
 }

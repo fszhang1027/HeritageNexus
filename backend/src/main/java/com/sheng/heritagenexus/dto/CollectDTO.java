@@ -14,7 +14,6 @@ public class CollectDTO {
 
     private Integer userId;
     private String userName;
-    private String time;
     private String activityName;
     private String activityImg;
 }

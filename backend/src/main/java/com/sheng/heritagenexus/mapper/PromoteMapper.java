@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.mapper;
 
+import com.sheng.heritagenexus.vo.PopularVideoVO;
+
 import com.sheng.heritagenexus.entity.Promote;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -25,4 +27,6 @@ public interface PromoteMapper {
     void updateViews(Integer id);
 
     void deleteBatchByIds(List<Integer> ids);
+
+    List<PopularVideoVO> selectPopular();
 }

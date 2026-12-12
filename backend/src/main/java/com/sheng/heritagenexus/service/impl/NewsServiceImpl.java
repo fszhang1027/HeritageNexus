@@ -1,7 +1,9 @@
 package com.sheng.heritagenexus.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.date.DateUtil;
+import com.sheng.heritagenexus.service.knowledge.KnowledgeService;
+
+import com.sheng.heritagenexus.converter.ContentConverter;
+import java.time.LocalDateTime;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.sheng.heritagenexus.dto.NewsDTO;
@@ -14,50 +16,51 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class NewsServiceImpl implements NewsService {
+
+    @Resource
+    private KnowledgeService knowledge;
+
+    @Resource
+    private ContentConverter converter;
 
     @Resource
     private NewsMapper newsMapper;
 
     @Override
     public void add(NewsDTO newsDTO) {
-        News news = new News();
-        BeanUtil.copyProperties(newsDTO, news);
-        news.setTime(DateUtil.now());
+        News news = converter.toEntity(newsDTO);
+        news.setTime(LocalDateTime.now());
         news.setViews(0);
         newsMapper.insert(news);
+        knowledge.invalidate();
     }
 
     @Override
     public void updateById(NewsDTO newsDTO) {
-        News news = new News();
-        BeanUtil.copyProperties(newsDTO, news);
+        News news = converter.toEntity(newsDTO);
         newsMapper.updateById(news);
+        knowledge.invalidate();
     }
 
     @Override
     public void deleteById(Integer id) {
         newsMapper.deleteById(id);
+        knowledge.invalidate();
     }
 
     @Override
     public void deleteBatch(List<Integer> ids) {
         newsMapper.deleteBatchByIds(ids);
+        knowledge.invalidate();
     }
 
     @Override
     public List<NewsVO> selectAll(News news) {
         List<News> newsList = newsMapper.selectAll(news);
-        return newsList.stream()
-                .map(entity -> {
-                    NewsVO vo = new NewsVO();
-                    BeanUtil.copyProperties(entity, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
+        return newsList.stream().map(converter::toView).toList();
     }
 
     @Override
@@ -67,9 +70,7 @@ public class NewsServiceImpl implements NewsService {
         if (news == null) {
             return null;
         }
-        NewsVO vo = new NewsVO();
-        BeanUtil.copyProperties(news, vo);
-        return vo;
+        return converter.toView(news);
     }
 
     @Override
@@ -77,16 +78,7 @@ public class NewsServiceImpl implements NewsService {
         PageHelper.startPage(pageNum, pageSize);
         List<News> newsList = newsMapper.selectAll(news);
         PageInfo<News> pageInfo = PageInfo.of(newsList);
-        List<NewsVO> voList = newsList.stream()
-                .map(entity -> {
-                    NewsVO vo = new NewsVO();
-                    BeanUtil.copyProperties(entity, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
-        PageInfo<NewsVO> voPageInfo = PageInfo.of(voList);
-        BeanUtil.copyProperties(pageInfo, voPageInfo, "list");
-        return PageVO.from(voPageInfo);
+        return PageVO.convert(pageInfo, converter::toView);
     }
 
 }

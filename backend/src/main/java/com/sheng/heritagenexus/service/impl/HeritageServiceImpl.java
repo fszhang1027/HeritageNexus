@@ -1,6 +1,10 @@
 package com.sheng.heritagenexus.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.sheng.heritagenexus.service.knowledge.KnowledgeService;
+
+import com.sheng.heritagenexus.common.cache.SharedCache;
+
+import com.sheng.heritagenexus.converter.ContentConverter;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.sheng.heritagenexus.dto.HeritageDTO;
@@ -12,50 +16,64 @@ import com.sheng.heritagenexus.vo.PageVO;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import com.sheng.heritagenexus.vo.HomeCardVO;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class HeritageServiceImpl implements HeritageService {
+
+    @Resource
+    private KnowledgeService knowledge;
+
+    @Resource
+    private ContentConverter converter;
+
+    @Resource
+    private SharedCache cache;
 
     @Resource
     private HeritageMapper heritageMapper;
 
     @Override
     public void add(HeritageDTO heritageDTO) {
-        Heritage heritage = new Heritage();
-        BeanUtil.copyProperties(heritageDTO, heritage);
+        Heritage heritage = converter.toEntity(heritageDTO);
         heritage.setViews(0);
         heritageMapper.insert(heritage);
+        knowledge.invalidate();
+        cache.evict(SharedCache.HERITAGE, SharedCache.CAROUSEL, SharedCache.COUNTS, SharedCache.PIE);
     }
 
     @Override
     public void updateById(HeritageDTO heritageDTO) {
-        Heritage heritage = new Heritage();
-        BeanUtil.copyProperties(heritageDTO, heritage);
+        Heritage heritage = converter.toEntity(heritageDTO);
         heritageMapper.updateById(heritage);
+        knowledge.invalidate();
+        cache.evict(SharedCache.HERITAGE, SharedCache.CAROUSEL, SharedCache.COUNTS, SharedCache.PIE);
     }
 
     @Override
     public void deleteById(Integer id) {
         heritageMapper.deleteById(id);
+        knowledge.invalidate();
+        cache.evict(SharedCache.HERITAGE, SharedCache.CAROUSEL, SharedCache.COUNTS, SharedCache.PIE);
     }
 
     @Override
     public void deleteBatch(List<Integer> ids) {
         heritageMapper.deleteBatchByIds(ids);
+        knowledge.invalidate();
+        cache.evict(SharedCache.HERITAGE, SharedCache.CAROUSEL, SharedCache.COUNTS, SharedCache.PIE);
+    }
+
+    @Override
+    public List<HomeCardVO> selectPopular() {
+        return cache.get(SharedCache.HERITAGE, heritageMapper::selectPopular);
     }
 
     @Override
     public List<HeritageVO> selectAll(Heritage heritage) {
         List<Heritage> heritageList = heritageMapper.selectAll(heritage);
-        return heritageList.stream()
-                .map(entity -> {
-                    HeritageVO vo = new HeritageVO();
-                    BeanUtil.copyProperties(entity, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
+        return heritageList.stream().map(converter::toView).toList();
     }
 
     @Override
@@ -65,9 +83,7 @@ public class HeritageServiceImpl implements HeritageService {
         if (heritage == null) {
             return null;
         }
-        HeritageVO vo = new HeritageVO();
-        BeanUtil.copyProperties(heritage, vo);
-        return vo;
+        return converter.toView(heritage);
     }
 
     @Override
@@ -75,16 +91,7 @@ public class HeritageServiceImpl implements HeritageService {
         PageHelper.startPage(pageNum, pageSize);
         List<Heritage> heritageList = heritageMapper.selectAll(heritage);
         PageInfo<Heritage> pageInfo = PageInfo.of(heritageList);
-        List<HeritageVO> voList = heritageList.stream()
-                .map(entity -> {
-                    HeritageVO vo = new HeritageVO();
-                    BeanUtil.copyProperties(entity, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
-        PageInfo<HeritageVO> voPageInfo = PageInfo.of(voList);
-        BeanUtil.copyProperties(pageInfo, voPageInfo, "list");
-        return PageVO.from(voPageInfo);
+        return PageVO.convert(pageInfo, converter::toView);
     }
 
     @Override

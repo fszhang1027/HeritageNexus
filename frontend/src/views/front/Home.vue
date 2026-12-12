@@ -1,72 +1,64 @@
 <template>
-  <div class="main-content">
-    <div>
-      <el-carousel height="400px" indicator-position="outside">
-        <el-carousel-item v-for="item in data.carouselList" :key="item.id">
-          <img :src="item.img" alt="" style="width: 100%; height: 100%;" @click="router.push('/front/heritageDetail?id=' + item.id)">
-        </el-carousel-item>
-      </el-carousel>
-    </div>
-
-    <div style="margin: 30px 0;">
-      <div style="font-size: 30px; font-weight: bold; color: #333; text-align: center; margin-bottom: 20px;">热门非遗</div>
-      <div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
-        <span style="color: #5495f8; cursor: pointer;" @click="router.push('/front/heritage')">查看全部</span>
+  <section class="feature" aria-label="精选非遗" @mouseenter="paused=true" @mouseleave="paused=false" @focusin="paused=true" @focusout="paused=false">
+    <CoverImage :key="slide" :src="current?.img" alt="" loading="eager" class="feature-art" />
+    <div class="wrap feature-inside">
+      <div>
+        <h1>{{ current?.heritageName || '让非遗，走进日常。' }}</h1>
+        <p v-if="intro" class="line2">{{ intro }}</p>
+        <RouterLink class="explore" :to="current?.heritageId ? '/front/heritageDetail?id='+current.heritageId : '/front/heritage'">
+          {{ current?.heritageId ? '查看详情' : '浏览文化遗产' }} <el-icon><Right /></el-icon>
+        </RouterLink>
       </div>
-      <el-row :gutter="20">
-        <el-col :span="6" v-for="item in data.heritageList.slice(0, 12)" :key="item.id">
-          <div class="card item" @click="router.push('/front/heritageDetail?id=' + item.id)" style="margin-bottom: 20px;">
-            <img :src="item.img" alt="" style="width: 100%; height: 260px; border-radius: 5px; margin-bottom: 5px; object-fit: cover;">
-            <div class="line1" style="font-size: 16px; font-weight: bold; color: #333;">【{{ item.name }}】</div>
-            <div class="line2" style="font-size: 13px; color: #666; margin-top: 5px;">{{ item.introduce }}</div>
-          </div>
-        </el-col>
-      </el-row>
+      <SlideControls v-model="slide" :count="slides.length" />
     </div>
-
-    <div style="margin: 30px 0;">
-      <div style="font-size: 30px; font-weight: bold; color: #333; text-align: center; margin-bottom: 20px;">热门活动</div>
-      <div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
-        <span style="color: #5495f8; cursor: pointer;" @click="router.push('/front/activity')">查看全部</span>
+  </section>
+  <div class="wrap home">
+    <section v-for="group in groups" :key="group.key">
+      <div class="section-head">
+        <h2>{{ group.label }}</h2>
+        <RouterLink :to="'/front/'+group.key">查看全部 <el-icon><Right /></el-icon></RouterLink>
       </div>
-      <el-row :gutter="20">
-        <el-col :span="6" v-for="item in data.activityList.slice(0, 12)" :key="item.id">
-          <div class="card item" @click="router.push('/front/activityDetail?id=' + item.id)" style="margin-bottom: 20px;">
-            <img :src="item.img" alt="" style="width: 100%; height: 260px; border-radius: 5px; margin-bottom: 5px; object-fit: cover;">
-            <div class="line1" style="font-size: 16px; font-weight: bold; color: #333;">{{ item.name }}</div>
-            <div class="line2" style="font-size: 13px; color: #666; margin-top: 5px;">{{ item.introduce }}</div>
+      <el-skeleton animated :rows="3" v-if="group.loading" />
+      <div v-else-if="group.items.length" :class="group.key === 'heritage' ? 'highlights' : 'experiences'">
+        <RouterLink v-for="item in group.items" :key="item.id" :to="'/front/'+group.key+'Detail?id='+item.id">
+          <CoverImage :src="item.img" alt="" />
+          <div>
+            <h3 class="line1">{{ item.name }}</h3>
+            <p :class="group.key === 'heritage' ? 'line1' : 'line2'">{{ item.introduce }}</p>
           </div>
-        </el-col>
-      </el-row>
-    </div>
+        </RouterLink>
+      </div>
+      <div v-else-if="group.failed">加载失败，<el-button link type="primary" @click="load(group)">重新加载</el-button></div>
+      <p v-else>暂无{{ group.label }}</p>
+    </section>
   </div>
 </template>
-
 <script setup>
-import { reactive } from "vue";
-import request from "@/utils/request.js";
-import router from "@/router/index.js";
-
-const data = reactive({
-  carouselList: [],
-  heritageList: [],
-  activityList: [],
-})
-
-request.get('/carousel/selectAll').then(res => {
-  data.carouselList = res.data
-})
-
-request.get('/heritage/selectAll').then(res => {
-  data.heritageList = res.data
-  data.heritageList = data.heritageList.sort((h1, h2) => h2.views - h1.views)
-})
-
-request.get('/activity/selectAll').then(res => {
-  data.activityList = res.data
-  data.activityList = data.activityList.sort((a1, a2) => a2.num - a1.num)
-})
+import { computed, ref, reactive, onUnmounted } from 'vue'
+import { Right } from '@element-plus/icons-vue'
+import SlideControls from '@/components/SlideControls.vue'
+import CoverImage from '@/components/CoverImage.vue'
+import request from '@/utils/request'
+const groups = reactive(['heritage','activity'].map((key,i)=>({key,label:i ? '热门活动':'热门非遗',items:[],loading:true})))
+const slides = ref([])
+const slide = ref(0)
+const paused = ref(false)
+const current = computed(()=>slides.value[slide.value])
+const intro = computed(()=>groups[0].items.find(item=>item.id === current.value?.heritageId)?.introduce)
+async function load(group) {
+  group.loading=true
+  try {
+    const result = await request.get('/'+group.key+'/popular')
+    group.failed = result.code !== 200
+    group.items = result.data || []
+  } catch { group.failed=true }
+  finally { group.loading=false }
+}
+groups.forEach(load)
+request.get('/carousel/selectAll').then(res=>{ slides.value=res.data || [] }).catch(()=>{ slides.value=[] })
+const timer = setInterval(()=>{
+  if (!paused.value && !document.hidden && slides.value.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    slide.value=(slide.value+1)%slides.value.length
+},7500)
+onUnmounted(()=>clearInterval(timer))
 </script>
-
-<style scoped>
-</style>

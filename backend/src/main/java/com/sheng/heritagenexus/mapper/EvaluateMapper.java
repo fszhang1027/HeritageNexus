@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.mapper;
 
+import org.apache.ibatis.annotations.Param;
+
 import com.sheng.heritagenexus.entity.Evaluate;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -13,6 +15,8 @@ import java.util.List;
 @Mapper
 public interface EvaluateMapper {
     int insert(Evaluate evaluate);
+
+    int countForActivity(@Param("userId") int userId, @Param("activityId") int activityId);
 
     void updateById(Evaluate evaluate);
 

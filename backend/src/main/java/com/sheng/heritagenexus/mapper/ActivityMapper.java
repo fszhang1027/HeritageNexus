@@ -1,9 +1,13 @@
 package com.sheng.heritagenexus.mapper;
 
+import java.time.LocalDateTime;
+import org.apache.ibatis.annotations.Param;
+
 
 import com.sheng.heritagenexus.entity.Activity;
 import org.apache.ibatis.annotations.Mapper;
 
+import com.sheng.heritagenexus.vo.HomeCardVO;
 import java.util.List;
 
 /**
@@ -21,6 +25,14 @@ public interface ActivityMapper {
     void deleteById(Integer id);
 
     Activity selectById(Integer id);
+
+    Activity lockById(Integer id);
+
+    int advanceStatus(@Param("now") LocalDateTime now);
+
+    void refreshEnrollmentCount(Integer id);
+
+    List<HomeCardVO> selectPopular();
 
     List<Activity> selectAll(Activity activity);
 

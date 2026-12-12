@@ -1,6 +1,8 @@
 package com.sheng.heritagenexus.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.sheng.heritagenexus.common.cache.SharedCache;
+
+import com.sheng.heritagenexus.converter.ContentConverter;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.sheng.heritagenexus.dto.ClassifyDTO;
@@ -13,7 +15,6 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * @author 张福生
@@ -24,40 +25,51 @@ import java.util.stream.Collectors;
 public class ClassifyServiceImpl implements ClassifyService {
 
     @Resource
+    private ContentConverter converter;
+
+    @Resource
+    private SharedCache cache;
+
+    @Resource
     private ClassifyMapper classifyMapper;
 
     @Override
     public void add(ClassifyDTO dto){
-        Classify classify = new Classify();
-        BeanUtil.copyProperties(dto, classify);
+        Classify classify = converter.toEntity(dto);
         classifyMapper.insert(classify);
+        cache.evict(SharedCache.CATEGORIES, SharedCache.PIE);
     }
 
     @Override
     public void updateById(ClassifyDTO dto){
-        Classify classify = new Classify();
-        BeanUtil.copyProperties(dto, classify);
+        Classify classify = converter.toEntity(dto);
         classifyMapper.updateById(classify);
+        cache.evict(SharedCache.CATEGORIES, SharedCache.PIE);
     }
 
     @Override
     public void deleteById(Integer id){
         classifyMapper.deleteById(id);
+        cache.evict(SharedCache.CATEGORIES, SharedCache.PIE);
     }
 
     @Override
     public void deleteBatch(List<Integer> ids){
         classifyMapper.deleteBatchByIds(ids);
+        cache.evict(SharedCache.CATEGORIES, SharedCache.PIE);
     }
 
     @Override
     public List<ClassifyVO> selectAll(Classify classify){
+        if (classify == null || classify.getName() == null) {
+            return cache.get(SharedCache.CATEGORIES, () -> queryAll(null));
+        }
+        return queryAll(classify);
+    }
+
+    private List<ClassifyVO> queryAll(Classify classify) {
         List<Classify> classifyList = classifyMapper.selectAll(classify);
-        return classifyList.stream().map(e -> {
-            ClassifyVO vo = new ClassifyVO();
-            BeanUtil.copyProperties(e, vo);
-            return vo;
-        }).collect(Collectors.toList());
+        return classifyList.stream().map(converter::toView).toList();
     }
 
     @Override
@@ -66,9 +78,7 @@ public class ClassifyServiceImpl implements ClassifyService {
         if (classify == null) {
             return null;
         }
-        ClassifyVO vo = new ClassifyVO();
-        BeanUtil.copyProperties(classify, vo);
-        return vo;
+        return converter.toView(classify);
     }
 
     @Override
@@ -76,14 +86,7 @@ public class ClassifyServiceImpl implements ClassifyService {
         PageHelper.startPage(pageNum, pageSize);
         List<Classify> classifyList = classifyMapper.selectAll(classify);
         PageInfo<Classify> pageInfo = PageInfo.of(classifyList);
-        List<ClassifyVO> voList = classifyList.stream().map(e -> {
-            ClassifyVO vo = new ClassifyVO();
-            BeanUtil.copyProperties(e, vo);
-            return vo;
-        }).collect(Collectors.toList());
-        PageInfo<ClassifyVO> voPageInfo = PageInfo.of(voList);
-        BeanUtil.copyProperties(pageInfo, voPageInfo, "list");
-        return PageVO.from(voPageInfo);
+        return PageVO.convert(pageInfo, converter::toView);
     }
 
 }

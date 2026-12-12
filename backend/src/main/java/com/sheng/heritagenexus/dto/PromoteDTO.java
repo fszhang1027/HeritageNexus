@@ -14,5 +14,4 @@ public class PromoteDTO {
 
     private String img;
     private String video;
-    private String time;
 }

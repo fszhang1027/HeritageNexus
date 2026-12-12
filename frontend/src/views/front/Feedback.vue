@@ -1,12 +1,12 @@
 <template>
   <div class="main-content" style="display: flex; justify-content: center; padding: 30px 20px 60px;">
     <div class="card" style="max-width: 600px; width: 100%; padding: 30px;">
-      <div style="text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #eee;">
-        <h2 style="margin: 0; font-size: 20px; color: #333;">意见反馈</h2>
-        <p style="margin: 6px 0 0; font-size: 13px; color: #999;">您的每一条建议，都是我们进步的动力</p>
+      <div class="section-head">
+        <h1 class="section-title">意见反馈</h1>
+        <RouterLink to="/front/userFeedback">我的反馈 →</RouterLink>
       </div>
 
-      <el-form ref="formRef" :model="data.form" :rules="data.rules" label-width="90px">
+      <el-form ref="formRef" :model="data.form" :rules="data.rules" label-position="top">
         <el-form-item prop="title" label="反馈标题">
           <el-input v-model="data.form.title" placeholder="请输入反馈标题"></el-input>
         </el-form-item>
@@ -57,6 +57,7 @@ const data = reactive({
 
 const baseUrl = import.meta.env.VITE_BASE_URL
 const handleFileUpload = (res) => {
+  if (res.code !== 200) return ElMessage.error(res.msg || '文件上传失败')
   data.form.img = res.data
 }
 

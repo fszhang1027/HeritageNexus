@@ -5,6 +5,7 @@ import com.sheng.heritagenexus.entity.Activity;
 import com.sheng.heritagenexus.vo.ActivityVO;
 import com.sheng.heritagenexus.vo.PageVO;
 
+import com.sheng.heritagenexus.vo.HomeCardVO;
 import java.util.List;
 
 /**
@@ -21,6 +22,8 @@ public interface ActivityService {
     void deleteById(Integer id);
 
     void deleteBatch(List<Integer> ids);
+
+    List<HomeCardVO> selectPopular();
 
     List<ActivityVO> selectAll(Activity activity);
 

@@ -1,16 +1,10 @@
 package com.sheng.heritagenexus.common.enums;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 /**
  * @author 张福生
  * @version 1.0
  * @data 2025/12/30 15:37
  */
-@AllArgsConstructor
-@NoArgsConstructor
 public enum ResultCodeEnum {
 
     // 成功状态
@@ -31,25 +25,22 @@ public enum ResultCodeEnum {
     // 用户相关错误
     USER_EXIST_ERROR(5001, "用户名已存在"),
     USER_NOT_LOGIN(5002, "用户未登录"),
-    USER_ACCOUNT_ERROR(5003, "账号或密码错误"),
+    USER_LOGIN_ERROR(5003, "用户名或密码错误"),
     USER_NOT_EXIST_ERROR(5004, "用户不存在");
 
-    private Integer code;
-    private String msg;
+    private final Integer code;
+    private final String msg;
+
+    ResultCodeEnum(Integer code, String msg) {
+        this.code = code;
+        this.msg = msg;
+    }
 
     public Integer getCode() {
         return code;
     }
 
-    public void setCode(Integer code) {
-        this.code = code;
-    }
-
     public String getMsg() {
         return msg;
-    }
-
-    public void setMsg(String msg) {
-        this.msg = msg;
     }
 }

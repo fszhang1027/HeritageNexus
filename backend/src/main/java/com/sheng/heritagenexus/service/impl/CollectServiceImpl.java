@@ -1,7 +1,13 @@
 package com.sheng.heritagenexus.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.date.DateUtil;
+import com.sheng.heritagenexus.common.exception.CustomException;
+import com.sheng.heritagenexus.mapper.ActivityMapper;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.sheng.heritagenexus.common.auth.SecurityContext;
+
+import com.sheng.heritagenexus.converter.ActivityConverter;
+import java.time.LocalDateTime;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.sheng.heritagenexus.dto.CollectDTO;
@@ -14,7 +20,6 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * @author 张福生
@@ -25,30 +30,43 @@ import java.util.stream.Collectors;
 public class CollectServiceImpl implements CollectService {
 
     @Resource
+    private ActivityConverter converter;
+
+    @Resource
     private CollectMapper collectMapper;
+    @Resource
+    private ActivityMapper activityMapper;
 
     @Override
+    @Transactional
     public void add(CollectDTO dto) {
-        Collect collect = new Collect();
-        BeanUtil.copyProperties(dto, collect);
+        if (activityMapper.lockById(dto.getActivityId()) == null) {
+            throw new CustomException(404, "活动不存在");
+        }
+        Collect collect = converter.toEntity(dto);
+        collect.setId(null);
+        collect.setUserId(SecurityContext.userId());
         Collect dbCollect = collectMapper.selectByActivityIdAndUserId(collect.getActivityId(), collect.getUserId());
         if (dbCollect != null) {
             collectMapper.deleteById(dbCollect.getId());
         } else {
-            collect.setTime(DateUtil.now());
+            collect.setTime(LocalDateTime.now());
             collectMapper.insert(collect);
         }
     }
 
     @Override
     public void updateById(CollectDTO dto){
-        Collect collect = new Collect();
-        BeanUtil.copyProperties(dto, collect);
+        Collect collect = converter.toEntity(dto);
         collectMapper.updateById(collect);
     }
 
     @Override
     public void deleteById(Integer id){
+        if (!SecurityContext.isAdmin()) {
+            Collect stored = collectMapper.selectById(id);
+            SecurityContext.checkOwner(stored == null ? null : stored.getUserId());
+        }
         collectMapper.deleteById(id);
     }
 
@@ -60,11 +78,7 @@ public class CollectServiceImpl implements CollectService {
     @Override
     public List<CollectVO> selectAll(Collect collect){
         List<Collect> collectList = collectMapper.selectAll(collect);
-        return collectList.stream().map(e -> {
-            CollectVO vo = new CollectVO();
-            BeanUtil.copyProperties(e, vo);
-            return vo;
-        }).collect(Collectors.toList());
+        return collectList.stream().map(converter::toView).toList();
     }
 
     @Override
@@ -73,23 +87,17 @@ public class CollectServiceImpl implements CollectService {
         if (collect == null) {
             return null;
         }
-        CollectVO vo = new CollectVO();
-        BeanUtil.copyProperties(collect, vo);
-        return vo;
+        return converter.toView(collect);
     }
 
     @Override
     public PageVO<CollectVO> selectPage(Collect collect, Integer pageNum, Integer pageSize){
+        if (!SecurityContext.isAdmin()) {
+            collect.setUserId(SecurityContext.userId());
+        }
         PageHelper.startPage(pageNum, pageSize);
         List<Collect> collectList = collectMapper.selectAll(collect);
         PageInfo<Collect> pageInfo = PageInfo.of(collectList);
-        List<CollectVO> voList = collectList.stream().map(e -> {
-            CollectVO vo = new CollectVO();
-            BeanUtil.copyProperties(e, vo);
-            return vo;
-        }).collect(Collectors.toList());
-        PageInfo<CollectVO> voPageInfo = PageInfo.of(voList);
-        BeanUtil.copyProperties(pageInfo, voPageInfo, "list");
-        return PageVO.from(voPageInfo);
+        return PageVO.convert(pageInfo, converter::toView);
     }
 }

@@ -1,5 +1,9 @@
 package com.sheng.heritagenexus.controller;
 
+import com.sheng.heritagenexus.common.audit.OperationLog;
+
+import com.sheng.heritagenexus.dto.PageQuery;
+
 import com.sheng.heritagenexus.common.Result;
 import com.sheng.heritagenexus.dto.NoticeDTO;
 import com.sheng.heritagenexus.entity.Notice;
@@ -19,24 +23,28 @@ public class NoticeController {
     @Resource(name = "noticeServiceImpl")
     private NoticeService noticeService;
 
+    @OperationLog(module = "系统公告", action = "新增")
     @PostMapping("/add")
     public Result<Void> add(@RequestBody @Valid NoticeDTO dto) {
         noticeService.add(dto);
         return Result.success();
     }
 
+    @OperationLog(module = "系统公告", action = "修改")
     @PutMapping("/update")
     public Result<Void> update(@RequestBody @Valid NoticeDTO dto) {
         noticeService.updateById(dto);
         return Result.success();
     }
 
+    @OperationLog(module = "系统公告", action = "删除")
     @DeleteMapping("/delete/{id}")
     public Result<Void> delete(@PathVariable int id) {
         noticeService.deleteById(id);
         return Result.success();
     }
 
+    @OperationLog(module = "系统公告", action = "批量删除")
     @DeleteMapping("/delete/batch")
     public Result<Void> deleteBatch(@RequestBody List<Integer> ids) {
         noticeService.deleteBatch(ids);
@@ -55,8 +63,7 @@ public class NoticeController {
 
     @GetMapping("/selectPage")
     public Result<PageVO<NoticeVO>> selectPage(Notice notice,
-                                               @RequestParam(defaultValue = "1") Integer pageNum,
-                                               @RequestParam(defaultValue = "10") Integer pageSize) {
-        return Result.success(noticeService.selectPage(notice, pageNum, pageSize));
+                                               @Valid PageQuery page) {
+        return Result.success(noticeService.selectPage(notice, page.getPageNum(), page.getPageSize()));
     }
 }

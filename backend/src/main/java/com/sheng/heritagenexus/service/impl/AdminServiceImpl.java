@@ -1,6 +1,6 @@
 package com.sheng.heritagenexus.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.sheng.heritagenexus.converter.AccountConverter;
 import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
@@ -21,10 +21,12 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class AdminServiceImpl implements AdminService {
+
+    @Resource
+    private AccountConverter converter;
 
     @Resource
     private AdminMapper adminMapper;
@@ -35,8 +37,7 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public void add(AdminDTO dto) {
-        Admin admin = new Admin();
-        BeanUtil.copyProperties(dto, admin);
+        Admin admin = converter.toEntity(dto);
         Admin dbAdmin = adminMapper.selectByUserName(admin.getUserName());
         if (ObjectUtil.isNotEmpty(dbAdmin)) {
             throw new CustomException(ResultCodeEnum.USER_EXIST_ERROR);
@@ -55,14 +56,9 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public List<AdminVO> selectAll(AdminDTO dto) {
-        Admin admin = new Admin();
-        BeanUtil.copyProperties(dto, admin);
+        Admin admin = converter.toEntity(dto);
         List<Admin> list = adminMapper.selectAll(admin);
-        return list.stream().map(a -> {
-            AdminVO vo = new AdminVO();
-            BeanUtil.copyProperties(a, vo);
-            return vo;
-        }).collect(Collectors.toList());
+        return list.stream().map(converter::toView).toList();
     }
 
     @Override
@@ -71,36 +67,21 @@ public class AdminServiceImpl implements AdminService {
         if (admin == null) {
             return null;
         }
-        AdminVO vo = new AdminVO();
-        BeanUtil.copyProperties(admin, vo);
-        return vo;
+        return converter.toView(admin);
     }
 
     @Override
     public PageVO<AdminVO> selectPage(AdminDTO dto, Integer pageNum, Integer pageSize) {
         PageHelper.startPage(pageNum, pageSize);
-        Admin admin = new Admin();
-        BeanUtil.copyProperties(dto, admin);
+        Admin admin = converter.toEntity(dto);
         List<Admin> list = adminMapper.selectAll(admin);
         PageInfo<Admin> pageInfo = PageInfo.of(list);
-        List<AdminVO> voList = pageInfo.getList().stream().map(a -> {
-            AdminVO vo = new AdminVO();
-            BeanUtil.copyProperties(a, vo);
-            return vo;
-        }).collect(Collectors.toList());
-        PageInfo<AdminVO> voPageInfo = new PageInfo<>();
-        voPageInfo.setList(voList);
-        voPageInfo.setTotal(pageInfo.getTotal());
-        voPageInfo.setPageNum(pageInfo.getPageNum());
-        voPageInfo.setPageSize(pageInfo.getPageSize());
-        voPageInfo.setPages(pageInfo.getPages());
-        return PageVO.from(voPageInfo);
+        return PageVO.convert(pageInfo, converter::toView);
     }
 
     @Override
     public void updateById(AdminDTO dto) {
-        Admin admin = new Admin();
-        BeanUtil.copyProperties(dto, admin);
+        Admin admin = converter.toProfile(dto);
         adminMapper.updateById(admin);
     }
 
@@ -123,7 +104,7 @@ public class AdminServiceImpl implements AdminService {
     public Admin login(Account account) {
         Admin dbAdmin = adminMapper.selectByUserName(account.getUserName());
         if (ObjectUtil.isNull(dbAdmin)) {
-            throw new CustomException(ResultCodeEnum.USER_NOT_EXIST_ERROR);
+            throw new CustomException(ResultCodeEnum.USER_LOGIN_ERROR);
         }
         String dbPassword = dbAdmin.getPassWord();
         boolean passwordMatch = false;
@@ -138,16 +119,16 @@ public class AdminServiceImpl implements AdminService {
             }
         }
         if (!passwordMatch) {
-            throw new CustomException(ResultCodeEnum.USER_ACCOUNT_ERROR);
+            throw new CustomException(ResultCodeEnum.USER_LOGIN_ERROR);
         }
-        String token = jwtUtil.generateToken(dbAdmin.getId().longValue(), dbAdmin.getName(), dbAdmin.getRole());
+        String token = jwtUtil.generateToken(dbAdmin.getId().longValue(), dbAdmin.getUserName(), dbAdmin.getRole());
         dbAdmin.setToken(token);
         return dbAdmin;
     }
 
     @Override
     public void updatePassWord(Account account) {
-        Admin dbAdmin = adminMapper.selectByUserName(account.getUserName());
+        Admin dbAdmin = adminMapper.selectById(account.getId());
         if (ObjectUtil.isNull(dbAdmin)) {
             throw new CustomException(ResultCodeEnum.USER_NOT_EXIST_ERROR);
         }

@@ -1,47 +1,39 @@
 <template>
-  <div>
-    <div class="card" style="margin-bottom: 5px;">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <div style="font-size: 14px; color: #666;">欢迎回来</div>
-        <div style="font-size: 18px; font-weight: bold; color: #333;">{{ data.user?.name }}，祝您工作愉快！</div>
+  <section class="welcome">
+    <h1 class="section-title">{{ name }}，您好！</h1>
+    <p>欢迎回到非遗拾光管理后台</p>
+  </section>
+  <OverviewStats />
+  <div class="desk">
+    <section class="sheet">
+      <div class="section-head"><h2>常用功能</h2></div>
+      <div class="quick">
+        <RouterLink v-for="[path,label,icon] in shortcuts" :key="path" :to="'/manager/'+path">
+          <el-icon><component :is="icon" /></el-icon>{{ label }}
+        </RouterLink>
       </div>
-    </div>
-    <div class="card" style="margin-bottom: 5px;">
-      <div style="font-weight: bold; font-size: 16px; color: #333; padding-bottom: 10px; border-bottom: 1px solid #eee; margin-bottom: 10px;">系统公告</div>
-      <el-timeline style="max-width: 600px;">
-        <el-timeline-item
-            v-for="(item, index) in data.noticeData" :key="index" :timestamp="item.time"
-            placement="top">
-          <div style="color: #333; font-size: 14px; line-height: 1.6;">{{ item.content }}</div>
-        </el-timeline-item>
-      </el-timeline>
-      <div v-if="!data.noticeData.length" style="text-align: center; padding: 40px 0; color: #999;">暂无公告</div>
-    </div>
+    </section>
+    <section class="sheet">
+      <div class="section-head"><h2>系统公告</h2><RouterLink to="/manager/notice">管理公告 <el-icon><Right /></el-icon></RouterLink></div>
+      <ul class="bulletin">
+        <li v-for="item in notices" :key="item.id">
+          <details><summary>{{ item.title || item.content?.slice(0,30) }} <time>{{ item.time?.slice(0,10) }}</time></summary>
+          <p>{{ item.content }}</p></details>
+        </li>
+      </ul>
+      <p v-if="!notices.length">暂无公告</p>
+    </section>
   </div>
 </template>
-
 <script setup>
-
-import {reactive} from "vue";
-import request from "@/utils/request.js";
-import {ElMessage} from "element-plus";
-
-const data = reactive({
-  user: JSON.parse(localStorage.getItem('xm-user') || '{}'),
-  noticeData: []
-})
-
-const loadNotice = () => {
-  request.get('/notice/selectAll').then(res => {
-    if (res.code === 200) {
-      data.noticeData = res.data
-    } else {
-      ElMessage.error(res.msg)
-    }
-  })
-}
-loadNotice()
+import { ref, onMounted } from 'vue'
+import { Collection, Calendar, Tickets, Edit, User, ChatLineSquare, Right } from '@element-plus/icons-vue'
+import OverviewStats from '@/components/OverviewStats.vue'
+import request from '@/utils/request'
+const account=JSON.parse(localStorage.getItem('xm-user') || '{}')
+const name=account.name || account.userName || '管理员'
+const shortcuts=[['heritage','非遗管理',Collection],['activity','活动管理',Calendar],['enroll','报名审核',Tickets],
+  ['news','资讯管理',Edit],['user','用户管理',User],['feedback','反馈处理',ChatLineSquare]]
+const notices=ref([])
+onMounted(async()=>{const result=await request.get('/notice/selectAll');notices.value=result.data || []})
 </script>
-
-<style scoped>
-</style>

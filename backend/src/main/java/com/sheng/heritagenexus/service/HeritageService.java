@@ -5,6 +5,7 @@ import com.sheng.heritagenexus.entity.Heritage;
 import com.sheng.heritagenexus.vo.HeritageVO;
 import com.sheng.heritagenexus.vo.PageVO;
 
+import com.sheng.heritagenexus.vo.HomeCardVO;
 import java.util.List;
 
 /**
@@ -20,6 +21,8 @@ public interface HeritageService {
     void deleteById(Integer id);
 
     void deleteBatch(List<Integer> ids);
+
+    List<HomeCardVO> selectPopular();
 
     List<HeritageVO> selectAll(Heritage heritage);
 

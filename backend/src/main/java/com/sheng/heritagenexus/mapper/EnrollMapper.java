@@ -1,14 +1,13 @@
 package com.sheng.heritagenexus.mapper;
 
-import com.sheng.heritagenexus.common.Constants;
 import com.sheng.heritagenexus.entity.Enroll;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
+
+import org.apache.ibatis.annotations.MapKey;
 
 /**
  * @author 张福生
@@ -19,9 +18,10 @@ import java.util.Map;
 public interface EnrollMapper {
     int insert(Enroll enroll);
 
-    void updateById(Enroll enroll);
+    int transition(@Param("id") Integer id, @Param("status") String status,
+                   @Param("reason") String reason, @Param("owner") Integer owner);
 
-    void deleteById(Integer id);
+    List<Integer> selectActivityIds(@Param("ids") List<Integer> ids);
 
     Enroll selectById(Integer id);
 
@@ -31,7 +31,10 @@ public interface EnrollMapper {
 
     long selectCountByStatus(@Param("status") String status);
 
-    long selectCountByDayAndStatus(@Param("day") String day, @Param("passed") String passedStatus, @Param("wait") String waitStatus);
+
+    @MapKey("day")
+    Map<String, Map<String, Object>> selectCountGroupByDays(@Param("start") String start, @Param("end") String end,
+                                                       @Param("passed") String passedStatus, @Param("wait") String waitStatus);
 
     void deleteBatchByIds(List<Integer> ids);
 }

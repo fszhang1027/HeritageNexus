@@ -1,0 +1,10 @@
+.idea/
+*.iml
+target/
+node_modules/
+dist/
+backend.zip
+backend/upload/
+heritage-local.yml
+*.log
+backend/db/backups/

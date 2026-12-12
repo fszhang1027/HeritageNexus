@@ -125,9 +125,11 @@ const data = reactive({
 
 const baseUrl = import.meta.env.VITE_BASE_URL
 const handleFileUpload = (res) => {
+  if (res.code !== 200) return ElMessage.error(res.msg || '文件上传失败')
   data.form.img = res.data
 }
 const handleVideoUpload = (res) => {
+  if (res.code !== 200) return ElMessage.error(res.msg || '文件上传失败')
   data.form.video = res.data
 }
 

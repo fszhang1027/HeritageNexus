@@ -1,5 +1,9 @@
 package com.sheng.heritagenexus.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+
+import java.time.LocalDateTime;
+
 import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
@@ -14,7 +18,8 @@ public class HeritageDTO {
 
     private String img;
     private Integer classifyId;
-    private String time;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime time;
     private String introduce;
     private String content;
 }

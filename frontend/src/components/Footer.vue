@@ -1,13 +1,20 @@
 <template>
-  <footer style="background-color: #edeaea; text-align: center; padding: 30px 0; color: #666; font-size: 14px;">
-    <div>
-      <img src="@/assets/imgs/logo.png" alt="" style="width: 40px; height: 40px; vertical-align: middle; margin-right: 10px;">
-      <span style="font-size: 18px; font-weight: bold; vertical-align: middle;">非物质文化遗产数字化传播系统</span>
+  <footer class="site-footer">
+    <div class="wrap">
+      <Brand />
+      <span>非物质文化遗产数字化传播系统</span>
+      <RouterLink to="/front/notice">系统公告</RouterLink>
+      <RouterLink to="/front/feedback">意见反馈</RouterLink>
     </div>
-    <div style="margin-top: 15px;">联系电话：400-123-4567 | 邮箱：heritage@example.com</div>
-    <div style="margin-top: 15px;">CopyRight 2022-2025 © 非物质文化遗产数字化传播系统 All rights reserved.</div>
   </footer>
 </template>
-
+<script setup>
+import Brand from './Brand.vue'
+</script>
 <style scoped>
+.site-footer{margin-top:auto;background:var(--jade);color:#fcf4e4}
+.wrap{display:flex;align-items:center;gap:24px;padding-block:34px;flex-wrap:wrap}
+.brand{font-size:19px}
+.wrap>span:nth-child(2){color:#d9ddcf;margin-right:auto}
+@media(max-width:700px){.wrap>span:nth-child(2){display:none}.brand{margin-right:auto}.wrap{gap:14px;font-size:12px}}
 </style>

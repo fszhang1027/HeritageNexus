@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.entity;
 
+import java.time.LocalDateTime;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -23,7 +25,7 @@ public class Heritage {
     //  分类 ID  (属于哪个非遗分类)
     private Integer classifyId;
     //  时间
-    private String time;
+    private LocalDateTime time;
     //  描述
     private String introduce;
     //  内容

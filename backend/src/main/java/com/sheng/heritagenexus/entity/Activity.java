@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.entity;
 
+import java.time.LocalDateTime;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,9 +21,9 @@ public class Activity {
     //  名称
     private String name;
     //开始时间 
-    private String startTime;
+    private LocalDateTime startTime;
     //结束时间 
-    private String endTime;
+    private LocalDateTime endTime;
     //图片 
     private String img;
     //简介 

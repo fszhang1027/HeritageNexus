@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.dto;
 
+import javax.validation.constraints.Size;
+
 import lombok.Data;
 
 import javax.validation.constraints.NotNull;
@@ -14,10 +16,11 @@ public class EnrollDTO {
 
     private Integer userId;
     private String userName;
+    @Size(max = 255, message = "报名信息过长")
     private String phone;
-    private String time;
     private String status;
     private String reason;
+    @Size(max = 255, message = "报名信息过长")
     private String name;
     private String activityName;
 }

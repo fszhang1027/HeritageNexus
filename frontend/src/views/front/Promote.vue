@@ -1,17 +1,18 @@
 <template>
   <div class="main-content">
-    <div style="display: flex; margin-bottom: 20px;">
+    <h1 class="section-title">非遗宣传</h1>
+    <div style="display: flex; margin-block: 20px;">
       <el-input
         clearable
-        @clear="load"
+        @clear="search" @keyup.enter="search"
         v-model="data.title"
         placeholder="请输入标题搜索"
         style="width: 200px; margin-right: 10px;"
       />
-      <el-button type="primary" @click="load">搜索</el-button>
+      <el-button type="primary" @click="search">搜索</el-button>
     </div>
 
-    <div style="display: flex; gap: 30px;">
+    <div class="video-area" style="display: flex; gap: 30px;">
       <div style="flex: 1;">
         <el-row :gutter="20" v-if="data.tableData.length">
           <el-col :span="12" v-for="item in data.tableData" :key="item.id">
@@ -80,10 +81,9 @@ const data = reactive({
 })
 
 const loadHot = () => {
-  request.get('/promote/selectAll').then(res => {
+  request.get('/promote/popular').then(res => {
     if (res.code === 200) {
-      const sortedList = res.data.sort((v1, v2) => v2.views - v1.views);
-      data.hotList = sortedList.slice(0, 10);
+      data.hotList = res.data || []
     } else {
       ElMessage.error(res.msg)
     }
@@ -91,6 +91,7 @@ const loadHot = () => {
 }
 loadHot()
 
+const search = () => { data.pageNum = 1; load() }
 const load = () => {
   request.get('/promote/selectPage', {
     params: {

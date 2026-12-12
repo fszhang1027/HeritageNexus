@@ -1,5 +1,7 @@
 package com.sheng.heritagenexus.entity;
 
+import java.time.LocalDateTime;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -23,7 +25,7 @@ public class Evaluate {
     //  评价内容
     private String content;
     //  时间
-    private String time;
+    private LocalDateTime time;
     //  活动名称 (关联字段)
     private String activityName;
     //  用户昵称 (关联字段)

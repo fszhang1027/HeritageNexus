@@ -1,75 +1,82 @@
 <template>
-  <div class="main-content" style="display: flex; justify-content: center; padding: 30px 20px 60px; min-height: 100vh;">
-    <div class="card" style="width: 480px; padding: 30px;">
-      <div style="text-align: center; margin-bottom: 28px;">
-        <h2 style="margin: 0; font-size: 22px; color: #333;">个人资料</h2>
-        <p style="margin: 6px 0 0; font-size: 13px; color: #999;">完善您的个人信息</p>
+  <PersonalCenter :profile="profile">
+    <template #portrait>
+      <el-upload :action="baseUrl + '/files/upload'" :headers="{token: saved.token}"
+        :show-file-list="false" accept="image/*" :disabled="uploading || saving"
+        :before-upload="beforeUpload" :on-success="uploaded" :on-error="uploadFailed">
+        <button type="button" class="change-avatar" :disabled="uploading || saving">
+          <el-icon><Camera /></el-icon>{{ uploading ? '上传中…' : '更换头像' }}
+        </button>
+      </el-upload>
+    </template>
+    <el-form class="personal-form" :model="profile" label-position="top" size="large"
+      :disabled="saving" @submit.prevent="update">
+      <div class="profile-grid">
+        <el-form-item label="用户名">
+          <el-input :model-value="profile.userName" readonly :prefix-icon="User" :suffix-icon="Lock" />
+        </el-form-item>
+        <el-form-item label="姓名">
+          <el-input v-model="profile.name" autocomplete="name" placeholder="请输入姓名" :prefix-icon="Postcard" />
+        </el-form-item>
+        <el-form-item label="电话">
+          <el-input v-model="profile.phone" type="tel" autocomplete="tel" placeholder="请输入电话" :prefix-icon="Phone" />
+        </el-form-item>
+        <el-form-item label="邮箱">
+          <el-input v-model="profile.email" autocomplete="email" placeholder="请输入邮箱" :prefix-icon="Message" />
+        </el-form-item>
       </div>
-
-      <div style="text-align: center; margin-bottom: 30px;">
-        <el-upload
-            :action="baseUrl + '/files/upload'"
-            :on-success="handleFileUpload"
-            :show-file-list="false"
-            class="avatar-uploader"
-        >
-          <img v-if="data.user.avatar" :src="data.user.avatar" style="width: 100px; height: 100px; border-radius: 50%; display: block; object-fit: cover; border: 3px solid #eee;" />
-          <el-icon v-else style="font-size: 26px; color: #ccc; width: 100px; height: 100px; text-align: center; line-height: 100px; border: 2px dashed #ccc; border-radius: 50%; cursor: pointer;"><Plus /></el-icon>
-        </el-upload>
-        <p style="margin: 10px 0 0; font-size: 12px; color: #999;">点击更换头像</p>
+      <div class="form-controls">
+        <span v-if="changed" role="status">有尚未保存的修改</span>
+        <el-button :disabled="uploading || !changed" @click="profile = { ...saved }">重置</el-button>
+        <el-button type="primary" native-type="submit" :disabled="uploading" :loading="saving">保存修改</el-button>
       </div>
-
-      <el-form ref="user" :model="data.user" label-width="60px">
-        <el-form-item prop="userName" label="用户名">
-          <el-input disabled v-model="data.user.userName" placeholder="请输入用户名"></el-input>
-        </el-form-item>
-        <el-form-item prop="name" label="姓名">
-          <el-input v-model="data.user.name" placeholder="请输入姓名"></el-input>
-        </el-form-item>
-        <el-form-item prop="phone" label="电话">
-          <el-input v-model="data.user.phone" placeholder="请输入电话"></el-input>
-        </el-form-item>
-        <el-form-item prop="email" label="邮箱">
-          <el-input v-model="data.user.email" placeholder="请输入邮箱"></el-input>
-        </el-form-item>
-        <div style="text-align: center; margin-top: 10px;">
-          <el-button type="primary" @click="update">保 存</el-button>
-        </div>
-      </el-form>
-    </div>
-  </div>
+    </el-form>
+  </PersonalCenter>
 </template>
 
 <script setup>
-import { reactive } from "vue";
-import request from "@/utils/request.js";
-import {ElMessage} from "element-plus";
-
-const baseUrl = import.meta.env.VITE_BASE_URL
-
-const data = reactive({
-  user: JSON.parse(localStorage.getItem('xm-user') || '{}')
-})
-
-const handleFileUpload = (res) => {
-  data.user.avatar = res.data
-}
+import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { User, Camera, Postcard, Phone, Message, Lock } from '@element-plus/icons-vue'
+import request from '@/utils/request'
+import PersonalCenter from '@/components/PersonalCenter.vue'
 
 const emit = defineEmits(['updateUser'])
-const update = () => {
-  if (data.user.role === 'USER') {
-    request.put('/user/update', data.user).then(res => {
-      if (res.code === 200) {
-        ElMessage.success('保存成功')
-        localStorage.setItem('xm-user', JSON.stringify(data.user))
-        emit('updateUser')
-      } else {
-        ElMessage.error(res.msg)
-      }
-    })
+const baseUrl = import.meta.env.VITE_BASE_URL
+const saved = ref(JSON.parse(localStorage.getItem('xm-user')))
+const profile = ref({ ...saved.value })
+const changed = computed(() => ['avatar', 'name', 'phone', 'email'].some(key => profile.value[key] !== saved.value[key]))
+const saving = ref(false)
+const uploading = ref(false)
+function beforeUpload() {
+  if (uploading.value || saving.value) return false
+  uploading.value = true
+  return true
+}
+function uploadFailed() {
+  uploading.value = false
+  ElMessage.error('头像上传失败，请重试')
+}
+function uploaded(res) {
+  if (res?.code !== 200 || !res.data) return uploadFailed()
+  uploading.value = false
+  profile.value.avatar = res.data
+}
+async function update() {
+  if (saving.value || uploading.value) return
+  saving.value = true
+  try {
+    const { id, userName, name, phone, email, avatar } = profile.value
+    const res = await request.put('/user/update', { id, userName, name, phone, email, avatar })
+    if (res.code !== 200) return ElMessage.error(res.msg)
+    saved.value = { ...profile.value }
+    localStorage.setItem('xm-user', JSON.stringify(saved.value))
+    emit('updateUser')
+    ElMessage.success('资料已保存')
+  } catch {
+    // 请求拦截器会提示网络错误，保留表单供重试。
+  } finally {
+    saving.value = false
   }
 }
 </script>
-
-<style scoped>
-</style>

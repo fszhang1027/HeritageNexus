@@ -18,6 +18,8 @@ public interface EnrollService {
 
     void updateById(EnrollDTO enrollDTO);
 
+    void cancel(Integer id);
+
     void deleteById(Integer id);
 
     void deleteBatch(List<Integer> ids);
@@ -30,5 +32,4 @@ public interface EnrollService {
 
     long selectCountByStatus(String status);
 
-    long selectCountByDayAndStatus(String day);
 }

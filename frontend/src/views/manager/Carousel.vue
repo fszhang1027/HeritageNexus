@@ -113,6 +113,7 @@ request.get('/heritage/selectAll').then(res => {
 
 const baseUrl = import.meta.env.VITE_BASE_URL
 const handleFileUpload = (res) => {
+  if (res.code !== 200) return ElMessage.error(res.msg || '文件上传失败')
   data.form.img = res.data
 }
 

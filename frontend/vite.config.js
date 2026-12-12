@@ -9,6 +9,11 @@ import ElementPlus from 'unplugin-element-plus/vite'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: false
+  },
   plugins: [
     vue(),
     ElementPlus({
@@ -28,6 +33,12 @@ export default defineConfig({
       "vue-router",
       "axios",
       "element-plus/es/components/base/style/css",
+      "element-plus/es/components/avatar/style/css",
+      "element-plus/es/components/skeleton/style/css",
+      "element-plus/es/components/empty/style/css",
+      "element-plus/es/components/timeline/style/css",
+      "element-plus/es/components/timeline-item/style/css",
+      "echarts/core", "echarts/components", "echarts/renderers", "echarts/charts",
       "element-plus/es/components/message/style/css",
       "element-plus/es/components/message-box/style/css",
       "element-plus/es/components/form/style/css",

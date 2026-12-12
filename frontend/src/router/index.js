@@ -20,6 +20,7 @@ const router = createRouter({
         { path: 'promote', meta: { name: '宣传视频信息' }, component: () => import('@/views/manager/Promote.vue'), },
         { path: 'carousel', meta: { name: '轮播图信息' }, component: () => import('@/views/manager/Carousel.vue'), },
         { path: 'news', meta: { name: '资讯信息' }, component: () => import('@/views/manager/News.vue'), },
+        { path: 'operationLog', meta: { name: '操作日志' }, component: () => import('@/views/manager/OperationLog.vue') },
         { path: 'feedback', meta: { name: '意见反馈' }, component: () => import('@/views/manager/Feedback.vue'), },
         { path: 'enroll', meta: { name: '活动报名' }, component: () => import('@/views/manager/Enroll.vue'), },
         { path: 'evaluate', meta: { name: '活动评价' }, component: () => import('@/views/manager/Evaluate.vue'), },
@@ -58,8 +59,20 @@ const router = createRouter({
   ]
 })
 
-router.beforeEach(( ) => {
-  window.scroll({ behavior: 'smooth', top: 0})
+router.beforeEach(to => {
+  const area = to.matched[0]?.path
+  if (area !== '/manager' && area !== '/front') return
+  let user
+  try {
+    user = JSON.parse(localStorage.getItem('xm-user') || '{}')
+  } catch {
+    localStorage.removeItem('xm-user')
+  }
+  if (!user?.token || !['ADMIN', 'USER'].includes(user.role)) return '/login'
+  const home = user.role === 'ADMIN' ? '/manager' : '/front'
+  if (area !== home || to.path === area) return home + '/home'
 })
+
+router.afterEach(() => window.scroll({ behavior: 'smooth', top: 0 }))
 
 export default router
